@@ -33,6 +33,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  # Maven 3.9 reads MAVEN_ARGS: retry flaky Maven Central downloads instead of failing the whole job.
+  MAVEN_ARGS: -Dmaven.wagon.http.retryHandler.count=5 -Dmaven.wagon.http.retryHandler.requestSentEnabled=true
   # Scanner images pinned by digest, so CI runs exactly the bits that were checked locally.
   GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
   TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
