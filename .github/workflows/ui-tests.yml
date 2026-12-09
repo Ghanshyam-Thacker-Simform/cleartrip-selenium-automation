@@ -26,9 +26,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -43,9 +43,13 @@ jobs:
           -Dsuite=${{ inputs.suite || 'testng.xml' }}
           ${{ vars.BASE_URL && format('-DbaseUrl={0}', vars.BASE_URL) || '' }}
 
+      - name: Test summary
+        if: always()
+        run: python3 .github/scripts/test_summary.py target/surefire-reports/testng-results.xml
+
       - name: Upload reports and screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: test-results-${{ github.run_number }}
           path: |
