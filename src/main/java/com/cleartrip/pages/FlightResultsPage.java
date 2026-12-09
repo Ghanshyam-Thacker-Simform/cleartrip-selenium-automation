@@ -50,7 +50,10 @@ public class FlightResultsPage extends BasePage {
     public String airlineOf(WebElement card) {
         // Anchored on the airline logo (<img alt="QP">): its sibling block holds <p>Airline</p><p>QP-1117</p>.
         // Using the first p.t-truncate would pick up the "departs from nearby airport" banner on some cards.
-        return card.findElement(By.xpath("(.//img[@alt]/parent::div/following-sibling::div/p)[1]")).getText().trim();
+        // Layouts differ in nesting and in the tag: <p>Airline</p> in one, <h4>Airline</h4> in another. So take the
+        // nearest ancestor of the logo that has a text block next to it, and read that block's first h4/p.
+        return card.findElement(By.xpath("(.//img[@alt]/ancestor::div[following-sibling::div//*[self::h4 or self::p]][1]"
+                + "/following-sibling::div//*[self::h4 or self::p])[1]")).getText().trim();
     }
 
     public int priceOf(WebElement card) {
