@@ -1,0 +1,26 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="Cleartrip E2E" verbose="1">
+  <test name="Flights">
+    <classes>
+      <class name="com.cleartrip.tests.FlightE2ETest"/>
+      <class name="com.cleartrip.tests.FlightValidationTest"/>
+    </classes>
+  </test>
+  <test name="Hotels">
+    <classes>
+      <class name="com.cleartrip.tests.HotelE2ETest"/>
+      <class name="com.cleartrip.tests.HotelValidationTest"/>
+    </classes>
+  </test>
+  <test name="Buses">
+    <classes>
+      <class name="com.cleartrip.tests.BusE2ETest"/>
+      <class name="com.cleartrip.tests.BusValidationTest"/>
+    </classes>
+  </test>
+  <test name="Navigation">
+    <classes>
+      <class name="com.cleartrip.tests.NavigationE2ETest"/>
+    </classes>
+  </test>
+</suite>

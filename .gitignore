@@ -1,0 +1,9 @@
+target/
+test-output/
+screenshots/
+.idea/
+*.iml
+.vscode/
+*.log
+result.txt
+__pycache__/
