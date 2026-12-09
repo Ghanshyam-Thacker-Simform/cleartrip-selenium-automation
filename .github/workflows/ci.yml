@@ -49,11 +49,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0         # every commit, not just the latest
+      # HEAD = the history of the commit being built. The default (--all) would also scan the gh-pages
+      # branch, which holds saved third-party page HTML (failure evidence) full of the site's own public keys.
       - name: Scan the whole git history for secrets
         run: |
           mkdir -p reports
           docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/repo" "$GITLEAKS_IMAGE" \
-            git /repo --redact --no-banner --verbose \
+            git /repo --redact --no-banner --verbose --log-opts="HEAD" \
             --report-format sarif --report-path /repo/reports/gitleaks.sarif
       - name: Summary
         if: ${{ !cancelled() }}
