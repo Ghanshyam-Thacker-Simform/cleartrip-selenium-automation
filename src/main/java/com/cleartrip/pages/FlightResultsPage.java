@@ -3,6 +3,7 @@ package com.cleartrip.pages;
 import com.cleartrip.utils.PriceUtils;
 import io.qameta.allure.Step;
 import org.openqa.selenium.By;
+import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -68,10 +69,18 @@ public class FlightResultsPage extends BasePage {
 
     @Step("Select flight card #{index} in leg {leg} (0 = onward, 1 = return)")
     public FlightResultsPage selectCard(int leg, int index) {
-        WebElement card = cards(leg).get(index);
-        scrollIntoView(card);
-        card.click();
-        return this;
+        // The list is virtualised and fills in after the page loads: wait until this card is in the DOM.
+        wait.until(d -> cards(leg).size() > index);
+        for (int attempt = 1; ; attempt++) {
+            try {
+                WebElement card = cards(leg).get(index);
+                scrollIntoView(card);
+                card.click();
+                return this;
+            } catch (StaleElementReferenceException | IndexOutOfBoundsException e) {
+                if (attempt == 3) throw e;   // the list re-rendered under us: look the card up again
+            }
+        }
     }
 
     public boolean isCardSelected(int leg, int index) {
