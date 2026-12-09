@@ -70,9 +70,9 @@ public class FlightE2ETest extends BaseTest {
         results.selectCard(0, 1).selectCard(1, 1);
         Assert.assertTrue(results.isCardSelected(0, 1), "onward flight selected");
         Assert.assertTrue(results.isCardSelected(1, 1), "return flight selected");
-        Assert.assertTrue(results.isBookNowBarShown(), "combined Book now bar");
+        Assert.assertTrue(results.isBookBarShown(), "combined Book bar (onward + return)");
         int expectedTotal = results.priceOf(results.cards(0).get(1)) + results.priceOf(results.cards(1).get(1));
-        Assert.assertEquals(results.bookNowTotal(), expectedTotal, "combined total = onward + return fare");
+        Assert.assertEquals(results.bookBarTotal(), expectedTotal, "combined total = onward + return fare");
     }
 
     @Severity(SeverityLevel.NORMAL)

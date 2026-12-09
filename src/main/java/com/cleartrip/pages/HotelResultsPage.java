@@ -31,13 +31,19 @@ public class HotelResultsPage extends BasePage {
     public List<WebElement> hotelLinks() { return all(HOTEL_LINK); }
 
     /**
-     * Text of every card without the sponsored "DEAL OF THE DAY" banner (promoted cards ignore the star/sort
-     * filters). Read in one script call because the list lazy-loads and re-renders, which makes WebElements stale.
+     * Text of every card that answers the search itself. Skips the sponsored "DEAL OF THE DAY" cards (promoted, they
+     * ignore the star/sort filters) and stops where the site appends unfiltered suggestions after the last match
+     * ("That's all the options for your search!", then "Other hotels near ..."). Read in one script call because the
+     * list lazy-loads and re-renders, which makes WebElements stale.
      */
     @SuppressWarnings("unchecked")
     public List<String> organicHotelTexts() {
         return (List<String>) ((org.openqa.selenium.JavascriptExecutor) driver).executeScript(
-                "return [...document.querySelectorAll(arguments[0])].map(a => a.textContent)"
+                "const end = [...document.querySelectorAll('h1, h2, p')]"
+                + ".find(e => /^(That.s all the options|Other hotels near)/i.test(e.textContent.trim()));"
+                + "return [...document.querySelectorAll(arguments[0])]"
+                + ".filter(a => !end || (end.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_PRECEDING))"
+                + ".map(a => a.textContent)"
                 + ".filter(t => !t.toUpperCase().includes('DEAL OF THE DAY'));",
                 "a[href*='/hotels/details/']");
     }

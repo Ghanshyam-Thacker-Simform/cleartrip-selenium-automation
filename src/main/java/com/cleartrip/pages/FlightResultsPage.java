@@ -21,7 +21,9 @@ public class FlightResultsPage extends BasePage {
     // Header "65 of 224 flights": <h3>65</h3><p>of 224 flights</p>
     private static final By SHOWN_COUNT = By.xpath("//p[starts-with(normalize-space(),'of ') and contains(.,'flights')]/preceding-sibling::h3");
     private static final By CLEAR_ALL = By.xpath("//p[normalize-space()='Clear all filters']");
-    private static final By BOOK_NOW = By.xpath("//button[.//h4[normalize-space()='Book now'] or normalize-space()='Book now']");
+    // Round-trip bar button: "Book now" in one results layout, "Book" in another. Round-trip cards have no Book button.
+    private static final By BOOK_BAR_BUTTON = By.xpath("//button[.//h4[normalize-space()='Book now' or normalize-space()='Book']"
+            + " or normalize-space()='Book now']");
     private static final By FARE_MODAL_CONTINUE = By.xpath("//button[normalize-space()='Continue' or .//h4[normalize-space()='Continue']]");
     private static final DateTimeFormatter DATE_CARD_TEXT = DateTimeFormatter.ofPattern("EEE, dd MMM", Locale.ENGLISH);
 
@@ -160,20 +162,20 @@ public class FlightResultsPage extends BasePage {
         first.findElement(By.xpath(".//button[.//h4[normalize-space()='Book']]")).click();
     }
 
-    /** Round trip: one combined "Book now" bar replaces the per-card Book buttons. */
-    @Step("Look for the combined 'Book now' bar")
-    public boolean isBookNowBarShown() {
+    /** Round trip: one combined bar (both flights, the total and a Book button) replaces the per-card Book buttons. */
+    @Step("Look for the combined Book bar (onward + return)")
+    public boolean isBookBarShown() {
         try {
-            scrollIntoView(wait.until(ExpectedConditions.presenceOfElementLocated(BOOK_NOW)));
-            return isPresent(BOOK_NOW, 5);
+            scrollIntoView(wait.until(ExpectedConditions.presenceOfElementLocated(BOOK_BAR_BUTTON)));
+            return isPresent(BOOK_BAR_BUTTON, 5);
         } catch (org.openqa.selenium.TimeoutException e) {
             return false;
         }
     }
 
-    /** Combined fare shown next to "Book now" in the round-trip bar. */
-    public int bookNowTotal() {
-        WebElement bar = driver.findElement(BOOK_NOW).findElement(By.xpath("./ancestor::div[.//p[contains(.,'₹')] or .//*[contains(text(),'₹')]][1]"));
+    /** Combined fare shown next to the Book button in the round-trip bar. */
+    public int bookBarTotal() {
+        WebElement bar = driver.findElement(BOOK_BAR_BUTTON).findElement(By.xpath("./ancestor::div[.//p[contains(.,'₹')] or .//*[contains(text(),'₹')]][1]"));
         String t = bar.findElement(By.xpath(".//*[starts-with(normalize-space(text()),'₹') and not(contains(.,'off'))]")).getText();
         return PriceUtils.parse(t);
     }

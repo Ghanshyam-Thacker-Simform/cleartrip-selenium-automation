@@ -39,13 +39,24 @@ public abstract class BasePage {
         return wait.until(ExpectedConditions.presenceOfElementLocated(by));
     }
 
+    /**
+     * Clicks once the element is clickable. Scrolls, then falls back to a JS click, when something overlaps it, and
+     * finds it again when the page re-renders it in between (e.g. a suggestion list refreshing after typing).
+     */
     protected void click(By by) {
-        WebElement el = wait.until(ExpectedConditions.elementToBeClickable(by));
-        try {
-            el.click();
-        } catch (ElementClickInterceptedException e) {
-            scrollIntoView(el);
-            try { el.click(); } catch (ElementClickInterceptedException e2) { jsClick(el); }
+        for (int attempt = 1; ; attempt++) {
+            WebElement el = wait.until(ExpectedConditions.elementToBeClickable(by));
+            try {
+                try {
+                    el.click();
+                } catch (ElementClickInterceptedException e) {
+                    scrollIntoView(el);
+                    try { el.click(); } catch (ElementClickInterceptedException e2) { jsClick(el); }
+                }
+                return;
+            } catch (StaleElementReferenceException e) {
+                if (attempt == 3) throw e;
+            }
         }
     }
 

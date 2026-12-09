@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cleartrip E2E Automation · How it works</title>
+<meta name="description" content="Architecture, test flow, CI/CD pipeline and reports of the Cleartrip Selenium automation project.">
+<script>
+  // Animations only when the visitor allows motion; content stays visible without JS.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('anim');
+</script>
+<style>
+  :root {
+    --bg: #070b1a; --bg2: #0b112a; --card: #10173a; --card2: #141d47; --line: #222d5e; --line2: #2f3c78;
+    --text: #e9edff; --muted: #a2abd6; --dim: #6f79a8;
+    --violet: #8b5cf6; --indigo: #6366f1; --cyan: #22d3ee; --pink: #f472b6;
+    --green: #22c55e; --amber: #f59e0b; --red: #ef4444; --orange: #fb923c;
+    --flights: #38bdf8; --hotels: #a78bfa; --buses: #34d399; --nav: #fbbf24;
+    --radius: 16px; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; overflow-x: hidden }
+  a { color: #a5b4fc } a:hover { color: #c7d2fe }
+  code, pre, .mono { font-family: var(--mono) }
+  ::selection { background: #6366f155 }
+  :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; border-radius: 6px }
+
+  /* ---------- background ---------- */
+  .bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none }
+  .bg::before { content: ""; position: absolute; inset: 0;
+    background-image: linear-gradient(#ffffff08 1px, transparent 1px), linear-gradient(90deg, #ffffff08 1px, transparent 1px);
+    background-size: 44px 44px; mask-image: radial-gradient(ellipse at 50% 0%, #000 20%, transparent 70%) }
+  .orb { position: absolute; width: 46vw; height: 46vw; border-radius: 50%; filter: blur(90px); opacity: .35 }
+  .orb.a { background: var(--violet); top: -18vw; left: -10vw }
+  .orb.b { background: var(--cyan); top: 10vw; right: -18vw; opacity: .18 }
+  .anim .orb.a { animation: drift 22s ease-in-out infinite alternate }
+  .anim .orb.b { animation: drift 26s ease-in-out infinite alternate-reverse }
+  @keyframes drift { to { transform: translate(8vw, 6vw) scale(1.15) } }
+
+  /* ---------- top bar ---------- */
+  .topbar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 18px; padding: 12px 4vw;
+    background: #070b1acc; backdrop-filter: blur(14px); border-bottom: 1px solid var(--line) }
+  .brand { font-weight: 800; letter-spacing: -.01em; white-space: nowrap; display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none }
+  .brand .logo { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--violet), var(--cyan)); font-size: 15px }
+  .topnav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; flex: 1 }
+  .topnav a { color: var(--muted); text-decoration: none; font-size: 13.5px; padding: 6px 10px; border-radius: 99px; white-space: nowrap; transition: .2s }
+  .topnav a:hover { color: var(--text); background: #ffffff0d }
+  .topnav a.active { color: var(--text); background: #6366f133 }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line2); background: var(--card); color: var(--text);
+    padding: 9px 16px; border-radius: 99px; font: 600 14px/1 system-ui, sans-serif; cursor: pointer; text-decoration: none; transition: .2s; white-space: nowrap }
+  .btn:hover { border-color: var(--violet); color: var(--text); transform: translateY(-1px) }
+  .btn.primary { background: linear-gradient(135deg, var(--indigo), var(--violet)); border-color: transparent }
+  .btn.primary:hover { box-shadow: 0 8px 30px #8b5cf655 }
+  .btn.small { padding: 6px 12px; font-size: 13px }
+  .progress { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: linear-gradient(90deg, var(--violet), var(--cyan)) }
+
+  /* ---------- layout ---------- */
+  section { padding: 96px 6vw; position: relative }
+  .wrap { max-width: 1240px; margin: 0 auto }
+  .eyebrow { font: 700 12.5px/1 system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--cyan); margin-bottom: 14px; display: flex; align-items: center; gap: 10px }
+  .eyebrow::before { content: ""; width: 26px; height: 2px; background: linear-gradient(90deg, var(--violet), var(--cyan)) }
+  h1, h2, h3 { letter-spacing: -.02em; line-height: 1.15; margin: 0 }
+  h2 { font-size: clamp(28px, 3.6vw, 44px); margin-bottom: 14px }
+  h3 { font-size: 19px }
+  .lead { color: var(--muted); font-size: 18px; max-width: 760px; margin: 0 0 40px }
+  .grad { background: linear-gradient(100deg, #c4b5fd, var(--cyan) 55%, #f0abfc); -webkit-background-clip: text; background-clip: text; color: transparent }
+  .anim .grad.shimmer { background-size: 200% 100%; animation: shimmer 8s linear infinite }
+  @keyframes shimmer { to { background-position: -200% 0 } }
+  .card { background: linear-gradient(180deg, var(--card), #0d1433); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px }
+  .grid { display: grid; gap: 18px }
+  .muted { color: var(--muted) } .dim { color: var(--dim) }
+  .tag { display: inline-block; font: 600 11.5px/1 system-ui, sans-serif; padding: 5px 9px; border-radius: 99px; background: #ffffff10; color: var(--muted); letter-spacing: .02em }
+  kbd { font: 600 12px var(--mono); padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line2); background: var(--card2); color: var(--text) }
+
+  /* reveal on scroll */
+  .anim .reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.8,.2,1) }
+  .anim .reveal.in { opacity: 1; transform: none }
+  .anim .reveal.d1 { transition-delay: .08s } .anim .reveal.d2 { transition-delay: .16s } .anim .reveal.d3 { transition-delay: .24s }
+  .anim .reveal.d4 { transition-delay: .32s } .anim .reveal.d5 { transition-delay: .4s }
+
+  /* ---------- hero ---------- */
+  #hero { padding-top: 72px; min-height: calc(100vh - 60px); display: flex; align-items: center }
+  .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center }
+  .hero h1 { font-size: clamp(32px, 4.2vw, 56px); margin: 4px 0 18px }
+  .hero .lead { margin-bottom: 28px }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px }
+  .chip { font: 600 13px/1 system-ui, sans-serif; padding: 8px 12px; border-radius: 10px; background: #ffffff0b; border: 1px solid var(--line); color: var(--text) }
+  .cta { display: flex; flex-wrap: wrap; gap: 10px }
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 56px }
+  .stat { padding: 16px 18px; border-radius: 14px; background: #ffffff07; border: 1px solid var(--line) }
+  .stat b { display: block; font-size: 30px; line-height: 1.1; letter-spacing: -.02em }
+  .stat span { color: var(--muted); font-size: 13px }
+  .live { margin-top: 18px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13.5px; color: var(--muted) }
+  .live .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim) }
+  .live.ok .dot { background: var(--green); box-shadow: 0 0 0 0 #22c55e88 } .live.bad .dot { background: var(--red) }
+  .anim .live.ok .dot { animation: ping 1.8s infinite }
+  @keyframes ping { 70% { box-shadow: 0 0 0 9px #22c55e00 } 100% { box-shadow: 0 0 0 0 #22c55e00 } }
+  .live .st { padding: 3px 8px; border-radius: 99px; background: #ffffff0d; color: var(--text); font-size: 12.5px }
+
+  /* hero visual: orbit of the pipeline */
+  .orbit { position: relative; aspect-ratio: 1; max-width: 520px; margin-left: auto; width: 100% }
+  .orbit svg { width: 100%; height: 100%; overflow: visible }
+  .ring { fill: none; stroke: var(--line2); stroke-dasharray: 4 8 }
+  .anim .spin { transform-origin: 260px 260px; animation: spin 40s linear infinite }
+  .anim .spin.rev { animation-duration: 60s; animation-direction: reverse }
+  @keyframes spin { to { transform: rotate(360deg) } }
+  .core { fill: url(#coreGrad) }
+  .anim .pulse { transform-origin: 260px 260px; animation: corePulse 3s ease-in-out infinite }
+  @keyframes corePulse { 50% { transform: scale(1.06) } }
+  .sat rect { fill: #10173a; stroke: var(--line2) }
+  .sat text { fill: var(--text); font: 700 13px system-ui, sans-serif }
+  .sat .sub { fill: var(--muted); font: 500 11px system-ui, sans-serif }
+
+  /* ---------- overview flow ---------- */
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; position: relative }
+  .flow .step { position: relative; padding: 0 14px }
+  .flow .icon { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; font-size: 28px; margin-bottom: 18px;
+    background: linear-gradient(135deg, #6366f12e, #22d3ee1c); border: 1px solid var(--line2); position: relative; z-index: 1 }
+  .flow .step:not(:last-child)::after { content: ""; position: absolute; top: 32px; left: 92px; right: -6px; height: 2px;
+    background: linear-gradient(90deg, var(--violet), var(--cyan)); transform-origin: left; transform: scaleX(1) }
+  .anim .flow .step:not(:last-child)::after { transform: scaleX(0); transition: transform .9s ease }
+  .anim .flow.in .step:not(:last-child)::after { transform: scaleX(1) }
+  .anim .flow.in .step:nth-child(2)::after { transition-delay: .5s } .anim .flow.in .step:nth-child(3)::after { transition-delay: 1s }
+  .flow h3 { margin-bottom: 8px } .flow p { color: var(--muted); margin: 0; font-size: 14.5px }
+  .flow .num { font: 700 12px var(--mono); color: var(--cyan) }
+  .why { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 54px }
+  .why .card h3 { display: flex; gap: 10px; align-items: center; margin-bottom: 8px }
+  .why .card p { margin: 0; color: var(--muted); font-size: 15px }
+
+  /* ---------- architecture ---------- */
+  .arch { display: grid; grid-template-columns: 1.25fr .9fr; gap: 28px; align-items: start }
+  .stack { position: relative; display: grid; gap: 12px; padding-left: 34px }
+  .stack .rail { position: absolute; left: 12px; top: 18px; bottom: 18px; width: 2px; background: linear-gradient(var(--violet), var(--cyan)); opacity: .5 }
+  .stack .packet { position: absolute; left: 6px; top: 12px; width: 14px; height: 14px; border-radius: 50%; background: var(--cyan);
+    box-shadow: 0 0 18px var(--cyan), 0 0 4px #fff inset; opacity: 0 }
+  .anim .stack.play .packet { animation: travel 7s cubic-bezier(.6,0,.4,1) infinite }
+  @keyframes travel { 0% { top: 12px; opacity: 0 } 6% { opacity: 1 } 46% { top: calc(100% - 26px); background: var(--cyan) }
+    54% { top: calc(100% - 26px); background: var(--green); box-shadow: 0 0 18px var(--green) } 94% { opacity: 1 } 100% { top: 12px; opacity: 0; background: var(--green) } }
+  .layer { position: relative; text-align: left; width: 100%; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px;
+    background: var(--card); color: var(--text); cursor: pointer; font: inherit; transition: border-color .25s, transform .25s, background .25s }
+  .layer:hover, .layer.sel { border-color: var(--violet); background: var(--card2) }
+  .layer.sel { transform: translateX(6px) }
+  .anim .stack.play .layer { animation: glow 7s ease-in-out infinite; animation-delay: calc(var(--i) * .5s) }
+  @keyframes glow { 0%, 12%, 100% { box-shadow: none } 5% { box-shadow: 0 0 0 1px var(--cyan), 0 0 26px #22d3ee44 } }
+  .layer .lh { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+  .layer .lt { font-weight: 700 } .layer .ls { color: var(--muted); font-size: 13px }
+  .layer .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px }
+  .layer .pills span { font: 12px var(--mono); padding: 3px 8px; border-radius: 7px; background: #ffffff0c; color: #cfd6ff }
+  .layer.ext { border-style: dashed; background: transparent }
+  .detail { position: sticky; top: 92px }
+  .detail h3 { font-size: 22px; margin-bottom: 6px } .detail .kicker { color: var(--cyan); font: 700 12px var(--mono); letter-spacing: .08em; text-transform: uppercase }
+  .detail ul { padding-left: 18px; color: var(--muted); margin: 12px 0 0 } .detail li { margin: 6px 0 }
+  .detail li b { color: var(--text) }
+  .anim .detail .card { animation: fadeIn .45s ease }
+  @keyframes fadeIn { from { opacity: .2; transform: translateY(8px) } }
+  pre.code { margin: 14px 0 0; padding: 14px 16px; background: #050817; border: 1px solid var(--line); border-radius: 12px; overflow: auto; font-size: 12.5px; line-height: 1.6; color: #cdd5ff }
+  .k { color: #c792ea } .s { color: #c3e88d } .c { color: #6f79a8 } .a { color: #ffcb6b } .f { color: #82aaff }
+
+  /* ---------- lifecycle player ---------- */
+  .player { display: grid; grid-template-columns: 1.05fr 1fr; gap: 22px; align-items: stretch }
+  .browser { border-radius: 14px; overflow: hidden; border: 1px solid var(--line2); background: #f6f7fb; box-shadow: 0 30px 80px #0008; display: flex; flex-direction: column; min-height: 440px }
+  .browser .bar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #e6e8f2; border-bottom: 1px solid #d5d8e6 }
+  .browser .dots { display: flex; gap: 6px } .browser .dots i { width: 11px; height: 11px; border-radius: 50%; background: #ff5f57 } .browser .dots i:nth-child(2) { background: #febc2e } .browser .dots i:nth-child(3) { background: #28c840 }
+  .browser .url { flex: 1; background: #fff; border-radius: 8px; padding: 6px 10px; font: 12.5px var(--mono); color: #3b4266; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid #d5d8e6 }
+  .browser .hl { font: 700 10.5px system-ui, sans-serif; padding: 4px 8px; border-radius: 99px; background: #1e293b; color: #e2e8f0; white-space: nowrap }
+  .vp { position: relative; flex: 1; color: #1f2544; padding: 18px; overflow: hidden; font-size: 14px }
+  .vp > * { transition: opacity .45s ease, transform .45s ease }
+  .vp .hide { opacity: 0 !important; transform: translateY(10px); pointer-events: none }
+  .boot { position: absolute; inset: 0; display: grid; place-items: center; background: #0f172a; color: #e2e8f0; font: 600 15px system-ui, sans-serif }
+  .boot .spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #ffffff33; border-top-color: var(--cyan); margin: 0 auto 12px }
+  .anim .boot .spinner { animation: spin .9s linear infinite }
+  .boot.closed { background: #0f172a } .boot small { display: block; color: #94a3b8; font-weight: 500; margin-top: 6px }
+  .mform { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: #fff; border: 1px solid #e3e6f0; border-radius: 12px; padding: 14px }
+  .mform .ttl { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 15px }
+  .mform .trip { display: flex; gap: 6px } .mform .trip span { font-size: 12px; padding: 4px 9px; border-radius: 99px; border: 1px solid #d5d8e6; color: #5b6285 }
+  .mform .trip span.on { background: #1f2544; color: #fff; border-color: #1f2544 }
+  .fld { border: 1px solid #d5d8e6; border-radius: 9px; padding: 7px 10px; min-height: 48px }
+  .fld label { display: block; font-size: 11px; color: #7a809e; text-transform: uppercase; letter-spacing: .06em }
+  .fld .v { font-weight: 600; min-height: 20px } .fld .v .caret { display: inline-block; width: 1.5px; height: 15px; background: #1f2544; vertical-align: -2px; margin-left: 1px }
+  .anim .fld .v .caret { animation: blink 1s steps(1) infinite } @keyframes blink { 50% { opacity: 0 } }
+  .fld.focus { border-color: #6366f1; box-shadow: 0 0 0 3px #6366f122 }
+  .msearch { grid-column: 1 / -1; display: flex; justify-content: flex-end }
+  .msearch span { background: #1f2544; color: #fff; border-radius: 9px; padding: 9px 18px; font-weight: 700; font-size: 13px; transition: transform .2s }
+  .msearch span.press { transform: scale(.93); background: #6366f1 }
+  .mres { position: absolute; left: 18px; right: 18px; top: 18px; bottom: 18px; display: grid; grid-template-columns: 130px 1fr; gap: 12px }
+  .mres .side { background: #fff; border: 1px solid #e3e6f0; border-radius: 12px; padding: 12px; font-size: 12px }
+  .mres .side b { display: block; font-size: 11px; color: #7a809e; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 8px }
+  .mres .opt { display: flex; align-items: center; gap: 7px; margin: 6px 0; color: #3b4266 }
+  .mres .opt i { width: 13px; height: 13px; border-radius: 4px; border: 1.5px solid #a3a9c4; display: inline-block; transition: .25s }
+  .mres .opt.on i { background: #6366f1; border-color: #6366f1; box-shadow: inset 0 0 0 2px #fff }
+  .mres .list { display: grid; gap: 8px; align-content: start }
+  .mres .count { font-size: 12px; color: #5b6285 } .mres .count b { color: #1f2544 }
+  .fcard { display: grid; grid-template-columns: 1.3fr 1fr 1fr auto; gap: 8px; align-items: center; background: #fff; border: 1px solid #e3e6f0; border-radius: 10px; padding: 10px 12px; font-size: 12.5px; transition: .35s }
+  .fcard .al { font-weight: 700 } .fcard .al small { display: block; color: #7a809e; font-weight: 500 }
+  .fcard .pr { font-weight: 800; text-align: right } .fcard .bk { background: #1f2544; color: #fff; border-radius: 7px; padding: 5px 10px; font-weight: 700; font-size: 11.5px; transition: .2s }
+  .fcard .bk.press { background: #6366f1; transform: scale(.92) }
+  .fcard.gone { opacity: 0; transform: translateX(30px); height: 0; padding: 0 12px; margin: -4px 0; border-width: 0 }
+  .asserts { position: absolute; right: 18px; bottom: 18px; background: #0f172aee; color: #e2e8f0; border-radius: 12px; padding: 12px 14px; font: 12.5px var(--mono); min-width: 270px; box-shadow: 0 10px 30px #0006 }
+  .asserts div { opacity: .35; transition: .3s } .asserts div.ok { opacity: 1 } .asserts div.ok::before { content: "✓ "; color: var(--green); font-weight: 700 }
+  .asserts div:not(.ok)::before { content: "○ "; color: #94a3b8 }
+  .modal { position: absolute; inset: 0; display: grid; place-items: center; background: #0f172a66 }
+  .modal .box { background: #fff; border-radius: 14px; padding: 18px 20px; width: 78%; box-shadow: 0 20px 60px #0007 }
+  .modal .box h4 { margin: 0 0 4px; font-size: 16px } .modal .box p { margin: 0 0 12px; color: #5b6285; font-size: 13px }
+  .modal .fare { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px }
+  .modal .fare div { border: 1.5px solid #e3e6f0; border-radius: 10px; padding: 8px 10px; font-size: 12.5px } .modal .fare div.sel { border-color: #6366f1; background: #6366f10d }
+  .modal .go { text-align: right } .modal .go span { background: #1f2544; color: #fff; border-radius: 8px; padding: 8px 16px; font-weight: 700; font-size: 13px }
+  .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none }
+  .flash.on { animation: flash .7s ease } @keyframes flash { 10% { opacity: .95 } 100% { opacity: 0 } }
+  .evidence { position: absolute; left: 18px; right: 18px; bottom: 18px; display: flex; gap: 8px; justify-content: center }
+  .evidence span { background: #0f172a; color: #e2e8f0; font: 600 12px system-ui, sans-serif; padding: 8px 12px; border-radius: 10px; box-shadow: 0 10px 30px #0005 }
+  .anim .evidence.go span { animation: fly 1.6s cubic-bezier(.5,0,.3,1) forwards } .anim .evidence.go span:nth-child(2) { animation-delay: .15s } .anim .evidence.go span:nth-child(3) { animation-delay: .3s }
+  @keyframes fly { 40% { transform: translateY(-14px) } 100% { transform: translate(120%, -10px) scale(.7); opacity: 0 } }
+
+  .side-panel { display: grid; grid-template-rows: auto auto 1fr; gap: 14px }
+  .ctrl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+  .ctrl .stepname { font-weight: 700; font-size: 17px; flex: 1; min-width: 200px }
+  .ctrl .stepname small { display: block; color: var(--cyan); font: 700 11.5px var(--mono); letter-spacing: .08em; text-transform: uppercase }
+  .dots-nav { display: flex; gap: 6px } .dots-nav button { width: 26px; height: 6px; border-radius: 99px; border: 0; background: var(--line2); cursor: pointer; padding: 0; transition: .3s }
+  .dots-nav button.on { background: linear-gradient(90deg, var(--violet), var(--cyan)); width: 38px }
+  .codebox { background: #050817; border: 1px solid var(--line); border-radius: 12px; padding: 10px 0; font: 12.3px/1.65 var(--mono); overflow: auto; max-height: 360px }
+  .codebox .ln { display: grid; grid-template-columns: 34px 1fr; padding: 0 12px 0 0; white-space: pre; transition: background .3s; border-left: 3px solid transparent }
+  .codebox .ln i { color: #3f4a7a; font-style: normal; text-align: right; padding-right: 12px; user-select: none }
+  .codebox .ln.on { background: #6366f126; border-left-color: var(--cyan) } .codebox .ln.on i { color: var(--cyan) }
+  .allure { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 13.5px; min-height: 140px }
+  .allure .h { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px }
+  .allure ol { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 4px }
+  .allure li { display: flex; gap: 8px; align-items: baseline } .allure li::before { content: "✓"; color: var(--green); font-weight: 700 }
+  .allure li.sub { padding-left: 20px; color: var(--muted) } .allure li.att::before { content: "📎" } .allure li.att { color: var(--amber) }
+  .anim .allure li { animation: slideIn .4s ease both } @keyframes slideIn { from { opacity: 0; transform: translateX(-10px) } }
+
+  /* ---------- coverage ---------- */
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px }
+  .fbtn { border: 1px solid var(--line2); background: transparent; color: var(--muted); padding: 7px 13px; border-radius: 99px; font: 600 13px system-ui, sans-serif; cursor: pointer; transition: .2s }
+  .fbtn:hover { color: var(--text) } .fbtn.on { background: #6366f133; color: var(--text); border-color: var(--indigo) }
+  .tests { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px }
+  .t { border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 14px 16px; position: relative; overflow: hidden; transition: opacity .3s, transform .3s, border-color .2s }
+  .t:hover { border-color: var(--line2); transform: translateY(-2px) }
+  .t::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c, var(--violet)) }
+  .t .id { font: 700 12px var(--mono); color: var(--c) } .t h4 { margin: 6px 0 10px; font-size: 14.5px; line-height: 1.35 }
+  .t .meta { display: flex; gap: 6px; flex-wrap: wrap }
+  .sev { font: 700 11px system-ui, sans-serif; padding: 3px 8px; border-radius: 99px; text-transform: uppercase; letter-spacing: .05em }
+  .sev.critical { background: #ef444426; color: #fca5a5 } .sev.normal { background: #6366f126; color: #c7d2fe } .sev.minor { background: #94a3b826; color: #cbd5e1 }
+  .t.out { display: none }
+  .anim .tests.in .t { animation: pop .5s cubic-bezier(.2,1.2,.4,1) both; animation-delay: calc(var(--n) * 35ms) }
+  @keyframes pop { from { opacity: 0; transform: scale(.94) translateY(10px) } }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: 13.5px; margin-top: 18px }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: 0 }
+
+  /* ---------- pipeline ---------- */
+  .pipe-wrap { position: relative }
+  .pipe-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; align-items: center }
+  .pipe-status { margin-left: auto; font-weight: 700; padding: 7px 14px; border-radius: 99px; background: #ffffff0d; font-size: 14px }
+  .pipe-status.ok { background: #22c55e22; color: #86efac } .pipe-status.bad { background: #ef444422; color: #fca5a5 } .pipe-status.run { background: #f59e0b22; color: #fcd34d }
+  svg.dag { width: 100%; height: auto; display: block; background: radial-gradient(ellipse at center, #10173a, transparent 70%); border: 1px solid var(--line); border-radius: 18px }
+  .dag .edge { fill: none; stroke: var(--line2); stroke-width: 2 }
+  .dag .edge.live { stroke: url(#edgeGrad); stroke-width: 2.5 }
+  .dag .particle { fill: var(--cyan); filter: drop-shadow(0 0 6px #22d3ee) }
+  .dag .node { cursor: pointer } .dag .node rect.box { fill: #10173a; stroke: var(--line2); stroke-width: 1.5; transition: stroke .3s, fill .3s }
+  .dag .node:hover rect.box, .dag .node.sel rect.box { stroke: var(--violet); fill: #151e4a }
+  .dag .node.running rect.box { stroke: var(--amber) } .dag .node.done rect.box { stroke: var(--green) } .dag .node.fail rect.box { stroke: var(--red); fill: #2a1030 }
+  .dag text { fill: var(--text); font: 700 15px system-ui, sans-serif } .dag text.sub { fill: var(--muted); font: 500 12px system-ui, sans-serif }
+  .dag text.time { fill: var(--dim); font: 600 12px var(--mono) } .dag text.ico { font-size: 20px }
+  .dag .bar-bg { fill: #ffffff10 } .dag .bar { fill: url(#barGrad); transform-box: fill-box; transform-origin: left; transform: scaleX(0) }
+  .dag .node.fail .bar { fill: var(--red) }
+  .dag .badge { opacity: 0; transition: opacity .3s } .dag .node.done .badge.ok, .dag .node.fail .badge.ko { opacity: 1 }
+  .dag .out rect.box { fill: #0d1433 } .dag .out.lit rect.box { stroke: var(--cyan); fill: #0f2140 }
+  .dag .trig.lit rect.box { stroke: var(--cyan) }
+  .pipe-detail { margin-top: 16px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px }
+  .pipe-detail h3 { font-size: 20px; margin-bottom: 6px } .pipe-detail p { color: var(--muted); margin: 0 0 10px }
+  .pipe-detail dl { display: grid; grid-template-columns: 110px 1fr; gap: 8px 14px; margin: 0; font-size: 14.5px } .pipe-detail dt { color: var(--dim) } .pipe-detail dd { margin: 0 }
+
+  /* ---------- security ---------- */
+  .sec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px }
+  .scanner { position: relative; overflow: hidden }
+  .scanner .ico { font-size: 28px } .scanner h3 { margin: 10px 0 4px } .scanner .tool { color: var(--cyan); font: 700 12.5px var(--mono) }
+  .scanner p { color: var(--muted); font-size: 14.5px; margin: 10px 0 } .scanner .gate { font-size: 13.5px; padding: 10px 12px; border-radius: 10px; background: #ffffff08; border: 1px dashed var(--line2) }
+  .scanner .gate b { color: var(--amber) }
+  .scanner::after { content: ""; position: absolute; left: 0; right: 0; top: -40%; height: 40%; background: linear-gradient(180deg, transparent, #22d3ee1a, transparent); pointer-events: none }
+  .anim .scanner.in::after { animation: scan 3.5s ease-in-out infinite } .scanner:nth-child(2)::after { animation-delay: .6s !important } .scanner:nth-child(3)::after { animation-delay: 1.2s !important }
+  @keyframes scan { to { top: 110% } }
+  .ba { margin-top: 30px; display: grid; grid-template-columns: 1fr 1.25fr; gap: 26px; align-items: center }
+  .ba h3 { font-size: 24px; margin-bottom: 10px } .ba p { color: var(--muted) }
+  .bars { display: grid; gap: 12px }
+  .brow { display: grid; grid-template-columns: 110px 1fr 54px; gap: 12px; align-items: center; font-size: 14px }
+  .brow .track { height: 14px; background: #ffffff0a; border-radius: 99px; overflow: hidden }
+  .brow .fill { height: 100%; border-radius: 99px; width: var(--w); transition: width 1.2s cubic-bezier(.2,.8,.2,1) }
+  .brow .n { font: 700 15px var(--mono); text-align: right }
+  .toggle { display: inline-flex; padding: 4px; border-radius: 99px; background: #ffffff0a; border: 1px solid var(--line); margin-bottom: 16px }
+  .toggle button { border: 0; background: transparent; color: var(--muted); padding: 7px 16px; border-radius: 99px; font: 700 13px system-ui, sans-serif; cursor: pointer }
+  .toggle button.on { background: var(--card2); color: var(--text); box-shadow: 0 0 0 1px var(--line2) }
+
+  /* ---------- reports ---------- */
+  .rep { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 18px }
+  .rep .card h3 { display: flex; align-items: center; gap: 10px; margin-bottom: 6px }
+  .rep .card p { color: var(--muted); margin: 0 0 12px; font-size: 14.5px }
+  .rep ul { margin: 0 0 14px; padding-left: 18px; font-size: 14.5px } .rep li { margin: 4px 0 }
+  .rep .where { font-size: 13px; color: var(--dim); border-top: 1px solid var(--line); padding-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+
+  /* ---------- challenges ---------- */
+  .ch { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px }
+  details.cx { border: 1px solid var(--line); border-radius: 14px; background: var(--card); transition: border-color .2s }
+  details.cx[open] { border-color: var(--line2) }
+  details.cx summary { list-style: none; cursor: pointer; padding: 16px 18px; display: flex; gap: 12px; align-items: flex-start }
+  details.cx summary::-webkit-details-marker { display: none }
+  details.cx summary .q { flex: 1 } details.cx summary b { display: block; font-size: 15.5px } details.cx summary span.p { color: var(--muted); font-size: 14px }
+  details.cx summary .plus { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line2); display: grid; place-items: center; color: var(--cyan); flex: none; transition: transform .3s }
+  details.cx[open] summary .plus { transform: rotate(45deg) }
+  details.cx .a { padding: 0 18px 16px 18px; color: var(--muted); font-size: 14.5px }
+  details.cx .a b { color: #86efac }
+
+  /* ---------- demo script ---------- */
+  .demo { display: grid; gap: 10px; counter-reset: d }
+  .dstep { display: grid; grid-template-columns: 44px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); transition: .25s }
+  .dstep.done { opacity: .55 } .dstep.done .dn { background: var(--green); color: #052e16 }
+  .dstep .dn { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: #6366f133; color: #c7d2fe; cursor: pointer; border: 0; font-size: 15px }
+  .dstep b { display: block } .dstep span { color: var(--muted); font-size: 14px }
+  .demo-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap }
+
+  /* ---------- run locally ---------- */
+  .term { background: #050817; border: 1px solid var(--line); border-radius: 14px; overflow: hidden }
+  .term .tb { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); color: var(--dim); font-size: 12.5px }
+  .term .tb i { width: 10px; height: 10px; border-radius: 50%; background: #2a3463 }
+  .cmd { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #ffffff08; font: 13px var(--mono) }
+  .cmd:last-child { border-bottom: 0 } .cmd .p { color: var(--green) } .cmd .cm { color: var(--dim) }
+  .copy { border: 1px solid var(--line2); background: transparent; color: var(--muted); border-radius: 8px; padding: 4px 10px; cursor: pointer; font: 600 12px system-ui, sans-serif }
+  .copy:hover { color: var(--text) } .copy.ok { color: var(--green); border-color: var(--green) }
+  .typer { padding: 14px; font: 12.5px/1.7 var(--mono); color: #cdd5ff; min-height: 236px; white-space: pre-wrap }
+  .typer .ok { color: var(--green) } .typer .wa { color: var(--amber) } .typer .dm { color: var(--dim) }
+  .run-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px }
+
+  /* ---------- stack ---------- */
+  .stack-t { width: 100%; border-collapse: collapse; font-size: 14.5px }
+  .stack-t td { padding: 11px 12px; border-bottom: 1px solid var(--line) } .stack-t td:first-child { color: var(--dim); width: 200px }
+  .stack-t td:nth-child(3) { color: var(--muted) }
+
+  footer { padding: 40px 6vw 60px; color: var(--dim); font-size: 13.5px; border-top: 1px solid var(--line) }
+  footer .wrap { display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap }
+
+  /* ---------- presentation mode ---------- */
+  html.present { scroll-snap-type: y mandatory }
+  html.present section { min-height: 100vh; scroll-snap-align: start; display: flex; align-items: center }
+  html.present section > .wrap { width: 100% }
+  .keys { position: fixed; right: 18px; bottom: 18px; z-index: 60; font-size: 12.5px; color: var(--muted); background: #0b112aee; border: 1px solid var(--line2);
+    padding: 8px 12px; border-radius: 12px; display: none; gap: 8px; align-items: center }
+  html.present .keys { display: flex }
+
+  .hero > *, .arch > *, .player > *, .ba > *, .run-grid > *, .pipe-detail > *, .stack > *, .side-panel > * { min-width: 0 }
+  .layer .lh { flex-wrap: wrap }
+  @media (max-width: 1000px) {
+    .hero, .arch, .player, .ba, .run-grid, .pipe-detail { grid-template-columns: 1fr }
+    .stats { grid-template-columns: repeat(2, 1fr) } .flow { grid-template-columns: 1fr 1fr; gap: 30px } .flow .step::after { display: none }
+    .why, .sec-grid { grid-template-columns: 1fr } .stack { padding-left: 26px }
+    .stats { grid-template-columns: 1fr 1fr } .brow { grid-template-columns: 80px 1fr 44px } .fcard { grid-template-columns: 1fr 1fr } .mres { grid-template-columns: 1fr } .mres .side { display: none }
+    .flow { grid-template-columns: 1fr } .t, .tests { min-width: 0 } .asserts { min-width: 0; left: 18px } .orbit { margin: 0 auto; max-width: 420px } .detail { position: static }
+    .topnav { display: none }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><div class="orb a"></div><div class="orb b"></div></div>
+
+<header class="topbar">
+  <a class="brand" href="#hero"><span class="logo" aria-hidden="true">✈</span>Cleartrip E2E</a>
+  <nav class="topnav" aria-label="Sections">
+    <a href="#overview">Overview</a><a href="#architecture">Architecture</a><a href="#lifecycle">Test flow</a>
+    <a href="#coverage">Coverage</a><a href="#pipeline">CI/CD</a><a href="#security">Security</a><a href="#reports">Reports</a>
+    <a href="#challenges">Challenges</a><a href="#demo">Demo script</a><a href="#run">Run it</a>
+  </nav>
+  <button class="btn small" id="presentBtn" title="Presentation mode (P)">▶ Present</button>
+  <div class="progress" id="progress"></div>
+</header>
+
+<main>
+<!-- ======================================================= HERO -->
+<section id="hero">
+  <div class="wrap hero">
+    <div>
+      <div class="eyebrow reveal">Test automation · DevSecOps · Demo guide</div>
+      <h1 class="reveal d1">Cleartrip end-to-end tests,<br><span class="grad shimmer">built, secured and reported</span><br>on every commit.</h1>
+      <p class="lead reveal d2">20 manual test cases turned into Selenium tests that drive a real Chrome browser against cleartrip.com.
+        A GitHub Actions pipeline checks them, scans the code and its dependencies for security problems, and publishes the reports.</p>
+      <div class="chips reveal d3">
+        <span class="chip">Java 17</span><span class="chip">Selenium 4.54</span><span class="chip">TestNG 7.12</span><span class="chip">Allure 3</span>
+        <span class="chip">GitHub Actions</span><span class="chip">Gitleaks</span><span class="chip">CodeQL</span><span class="chip">Trivy + SBOM</span>
+      </div>
+      <div class="cta reveal d4">
+        <a class="btn primary" data-site="allure/" href="#">📊 Allure report</a>
+        <a class="btn" data-site="security/" href="#">🔐 Security report</a>
+        <a class="btn" data-gh="/actions/workflows/ci.yml" href="#">⚙️ Pipeline runs</a>
+        <a class="btn" data-gh="" href="#">📁 Repository</a>
+      </div>
+      <div class="live reveal d5" id="live"><span class="dot"></span><span id="liveText">Live pipeline status appears here when this page is opened from GitHub Pages.</span></div>
+    </div>
+    <div class="orbit reveal d2" aria-hidden="true">
+      <svg viewBox="0 0 520 520">
+        <defs>
+          <radialGradient id="coreGrad" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#4338ca"/></radialGradient>
+          <linearGradient id="spoke" x1="0" x2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+        </defs>
+        <circle class="ring" cx="260" cy="260" r="200"/><circle class="ring" cx="260" cy="260" r="140" style="stroke-dasharray:2 10"/>
+        <g class="spin">
+          <circle cx="260" cy="60" r="5" fill="#22d3ee"/><circle cx="460" cy="260" r="4" fill="#8b5cf6"/><circle cx="60" cy="260" r="4" fill="#f472b6"/><circle cx="260" cy="460" r="5" fill="#22c55e"/>
+        </g>
+        <g class="spin rev"><circle cx="400" cy="160" r="3" fill="#fbbf24"/><circle cx="120" cy="360" r="3" fill="#38bdf8"/></g>
+        <g stroke="url(#spoke)" stroke-width="2" opacity=".55">
+          <line x1="260" y1="260" x2="260" y2="92"/><line x1="260" y1="260" x2="428" y2="260"/><line x1="260" y1="260" x2="260" y2="428"/><line x1="260" y1="260" x2="92" y2="260"/>
+        </g>
+        <g class="pulse"><circle class="core" cx="260" cy="260" r="74"/></g>
+        <text x="260" y="252" text-anchor="middle" fill="#fff" font-size="30" font-weight="800" font-family="system-ui">20</text>
+        <text x="260" y="276" text-anchor="middle" fill="#e0e7ff" font-size="13" font-weight="600" font-family="system-ui">automated tests</text>
+        <g class="sat"><rect x="190" y="40" width="140" height="54" rx="14"/><text x="260" y="64" text-anchor="middle">🔑 Secrets</text><text class="sub" x="260" y="82" text-anchor="middle">Gitleaks</text></g>
+        <g class="sat"><rect x="400" y="233" width="112" height="54" rx="14"/><text x="456" y="257" text-anchor="middle">🧠 SAST</text><text class="sub" x="456" y="275" text-anchor="middle">CodeQL</text></g>
+        <g class="sat"><rect x="190" y="426" width="140" height="54" rx="14"/><text x="260" y="450" text-anchor="middle">📦 Dependencies</text><text class="sub" x="260" y="468" text-anchor="middle">Trivy + SBOM</text></g>
+        <g class="sat"><rect x="8" y="233" width="112" height="54" rx="14"/><text x="64" y="257" text-anchor="middle">📊 Reports</text><text class="sub" x="64" y="275" text-anchor="middle">Allure 3</text></g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat reveal"><b data-count="20">20</b><span>automated test cases</span></div>
+      <div class="stat reveal d1"><b data-count="4">4</b><span>modules: flights, hotels, buses, navigation</span></div>
+      <div class="stat reveal d2"><b data-count="57">57</b><span>readable report steps (@Step)</span></div>
+      <div class="stat reveal d3"><b data-count="4">4</b><span>quality &amp; security gates in CI</span></div>
+      <div class="stat reveal d4"><b><span data-count="0">0</span> CVEs</b><span>in 47 libraries (27 before the fix)</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= OVERVIEW -->
+<section id="overview">
+  <div class="wrap">
+    <div class="eyebrow reveal">01 · The big picture</div>
+    <h2 class="reveal">From a spreadsheet of manual cases to a self-checking pipeline</h2>
+    <p class="lead reveal">Every push runs the same four steps. Nobody has to remember to test, scan or write a report.</p>
+    <div class="flow reveal" id="flow">
+      <div class="step"><div class="icon">📋</div><div class="num">STEP 1</div><h3>Manual test cases</h3>
+        <p><code>Cleartrip_Manual_Test_Cases.xlsx</code>: 10 end-to-end journeys and 10 critical validation cases, each with a priority and severity.</p></div>
+      <div class="step"><div class="icon">🧩</div><div class="num">STEP 2</div><h3>Automated tests</h3>
+        <p>Each case becomes a TestNG test that talks to the site only through <b>Page Objects</b>: no locators inside the tests.</p></div>
+      <div class="step"><div class="icon">⚙️</div><div class="num">STEP 3</div><h3>CI pipeline</h3>
+        <p>GitHub Actions runs the tests in headless Chrome plus 3 security scanners, in parallel, on every push and every weekday morning.</p></div>
+      <div class="step"><div class="icon">📊</div><div class="num">STEP 4</div><h3>Reports</h3>
+        <p>An Allure report with steps and screenshots, a security dashboard and an SBOM, published to GitHub Pages.</p></div>
+    </div>
+    <div class="why">
+      <div class="card reveal"><h3>🎯 Real browser, real site</h3><p>No mocks: tests click through cleartrip.com as a guest and stop before any booking or payment step.</p></div>
+      <div class="card reveal d1"><h3>🛡️ Secure by default</h3><p>Secrets, code and dependencies are scanned on every change. A critical issue fails the build.</p></div>
+      <div class="card reveal d2"><h3>🔎 Easy to debug</h3><p>Every failed or skipped test keeps a screenshot, the full page HTML and the URL, attached to that test in the report.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= ARCHITECTURE -->
+<section id="architecture">
+  <div class="wrap">
+    <div class="eyebrow reveal">02 · Architecture</div>
+    <h2 class="reveal">Layered, so a site change touches one file</h2>
+    <p class="lead reveal">A test asks a page object to do something; the page object uses Selenium; Selenium drives Chrome. Watch a request travel down the layers and the result come back up, and click a layer for its details.</p>
+    <div class="arch">
+      <div class="stack reveal" id="stack">
+        <div class="rail"></div><div class="packet"></div>
+        <button class="layer sel" style="--i:0" data-layer="tests"><div class="lh"><span class="lt">🧪 Tests (TestNG)</span><span class="ls">src/test/…/tests</span></div>
+          <div class="pills"><span>FlightE2ETest</span><span>FlightValidationTest</span><span>HotelE2ETest</span><span>HotelValidationTest</span><span>BusE2ETest</span><span>BusValidationTest</span><span>NavigationE2ETest</span></div></button>
+        <button class="layer" style="--i:1" data-layer="base"><div class="lh"><span class="lt">🧷 Base test &amp; listener</span><span class="ls">browser lifecycle, evidence</span></div>
+          <div class="pills"><span>BaseTest</span><span>TestListener</span><span>testng.xml</span></div></button>
+        <button class="layer" style="--i:2" data-layer="pages"><div class="lh"><span class="lt">📄 Page Objects</span><span class="ls">the only place with locators</span></div>
+          <div class="pills"><span>FlightSearchPage</span><span>FlightResultsPage</span><span>HotelSearchPage</span><span>HotelResultsPage</span><span>BusSearchPage</span><span>BusResultsPage</span><span>HeaderNav</span><span>BasePage</span></div></button>
+        <button class="layer" style="--i:3" data-layer="driver"><div class="lh"><span class="lt">🚗 Driver &amp; config</span><span class="ls">which browser, how</span></div>
+          <div class="pills"><span>DriverFactory</span><span>Config</span><span>config.properties</span><span>DateUtils</span><span>PriceUtils</span><span>ScreenshotUtils</span></div></button>
+        <button class="layer" style="--i:4" data-layer="selenium"><div class="lh"><span class="lt">🌐 Selenium WebDriver 4.54</span><span class="ls">W3C protocol + Selenium Manager</span></div>
+          <div class="pills"><span>ChromeDriver</span><span>GeckoDriver</span><span>EdgeDriver</span></div></button>
+        <button class="layer ext" style="--i:5" data-layer="site"><div class="lh"><span class="lt">🖥️ Chrome → cleartrip.com</span><span class="ls">headless in CI</span></div></button>
+      </div>
+      <div class="detail" id="layerDetail" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= LIFECYCLE -->
+<section id="lifecycle">
+  <div class="wrap">
+    <div class="eyebrow reveal">03 · Life of one test</div>
+    <h2 class="reveal">TC_E2E_01, step by step</h2>
+    <p class="lead reveal">One-way flight search, Non Stop filter, Book → fare pop-up. On the left, what the browser shows; on the right, the code running and the
+      <b>Allure steps</b> it records (the <code>@Step</code> names on the page objects).</p>
+    <div class="player reveal" id="player">
+      <div class="browser" aria-label="Simplified browser preview">
+        <div class="bar"><span class="dots"><i></i><i></i><i></i></span><div class="url" id="mUrl">about:blank</div><span class="hl">headless Chrome</span></div>
+        <div class="vp" id="vp">
+          <div class="mform" id="mForm">
+            <div class="ttl">Search flights <span class="trip"><span id="mOneWay">One way</span><span>Round trip</span></span></div>
+            <div class="fld" id="fFrom"><label>From</label><div class="v" id="vFrom"></div></div>
+            <div class="fld" id="fTo"><label>To</label><div class="v" id="vTo"></div></div>
+            <div class="fld" id="fDate"><label>Departure</label><div class="v" id="vDate"></div></div>
+            <div class="fld"><label>Travellers</label><div class="v">1 Adult, Economy</div></div>
+            <div class="msearch"><span id="mSearch">Search Flights</span></div>
+          </div>
+          <div class="mres hide" id="mRes">
+            <div class="side"><b>Stops</b><div class="opt" id="oNonStop"><i></i>Non Stop</div><div class="opt"><i></i>1 Stop</div><b style="margin-top:14px">Airlines</b><div class="opt"><i></i>Airline A</div><div class="opt"><i></i>Airline B</div></div>
+            <div class="list" id="mList"><div class="count" id="mCount"><b>6</b> of 6 flights</div></div>
+          </div>
+          <div class="asserts hide" id="mAsserts">
+            <div data-a="0">urlParam("from") == "BOM"</div><div data-a="1">urlParam("to") == "DEL"</div>
+            <div data-a="2">depart_date == <span id="aDate"></span></div><div data-a="3">visibleFlightCount() &gt; 0</div>
+          </div>
+          <div class="modal hide" id="mModal"><div class="box"><h4>Select Mumbai → New Delhi fare</h4><p>Choose a fare to continue (the test stops here: no booking, no payment).</p>
+            <div class="fare"><div class="sel"><b>Saver</b><br>Cabin bag only</div><div><b>Flexi</b><br>Free date change</div></div><div class="go"><span>Continue</span></div></div></div>
+          <div class="evidence hide" id="mEvidence"><span>📸 Screenshot</span><span>📄 Page HTML</span><span>🔗 Page URL</span></div>
+          <div class="flash" id="mFlash"></div>
+          <div class="boot" id="mBoot"><div><div class="spinner"></div><span id="bootText">Starting Chrome…</span><small id="bootSub">DriverFactory.start() · Selenium Manager picks the driver</small></div></div>
+        </div>
+      </div>
+      <div class="side-panel">
+        <div class="ctrl">
+          <div class="stepname"><small id="sNum">Step 1 of 9</small><span id="sName">Start the browser</span></div>
+          <button class="btn small" id="pPrev" aria-label="Previous step">◀</button>
+          <button class="btn small" id="pPlay" aria-label="Play or pause">⏸ Pause</button>
+          <button class="btn small" id="pNext" aria-label="Next step">▶</button>
+        </div>
+        <div class="dots-nav" id="pDots" role="tablist" aria-label="Steps"></div>
+        <div class="codebox" id="code" aria-label="Code being executed"></div>
+        <div class="allure" aria-live="polite"><div class="h"><span>Allure report · recorded steps</span><span id="aStatus">running…</span></div><ol id="aSteps"></ol></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= COVERAGE -->
+<section id="coverage">
+  <div class="wrap">
+    <div class="eyebrow reveal">04 · Test coverage</div>
+    <h2 class="reveal">20 tests, mapped 1:1 to the manual sheet</h2>
+    <p class="lead reveal">The IDs and severities come straight from <code>Cleartrip_Manual_Test_Cases.xlsx</code> and appear as labels in the Allure report.</p>
+    <div class="filters reveal" id="covFilters">
+      <button class="fbtn on" data-f="all">All 20</button>
+      <button class="fbtn" data-f="Flights">✈️ Flights</button><button class="fbtn" data-f="Hotels">🏨 Hotels</button>
+      <button class="fbtn" data-f="Buses">🚌 Buses</button><button class="fbtn" data-f="Navigation">🧭 Navigation</button>
+      <button class="fbtn" data-f="e2e">End-to-end</button><button class="fbtn" data-f="val">Validation</button><button class="fbtn" data-f="critical">Critical only</button>
+    </div>
+    <div class="tests" id="tests"></div>
+    <div class="legend"><span><i style="background:var(--flights)"></i>Flights</span><span><i style="background:var(--hotels)"></i>Hotels</span>
+      <span><i style="background:var(--buses)"></i>Buses</span><span><i style="background:var(--nav)"></i>Cross-module navigation</span>
+      <span><span class="sev critical">critical</span> = Critical in sheet</span><span><span class="sev normal">normal</span> = Major</span><span><span class="sev minor">minor</span> = Minor</span></div>
+  </div>
+</section>
+
+<!-- ======================================================= PIPELINE -->
+<section id="pipeline">
+  <div class="wrap">
+    <div class="eyebrow reveal">05 · CI/CD pipeline</div>
+    <h2 class="reveal">Four gates in parallel, then the reports</h2>
+    <p class="lead reveal"><code>.github/workflows/ci.yml</code> runs on every push to <code>main</code>, every pull request, weekdays at 07:30 IST, and on demand
+      (with a browser choice). Run the simulation, then try it with a leaked secret: the report job still runs, so the evidence is never lost.</p>
+    <div class="pipe-wrap reveal">
+      <div class="pipe-actions">
+        <button class="btn primary" id="runOk">▶ Run pipeline</button>
+        <button class="btn" id="runBad">💥 Run with a leaked secret</button>
+        <span class="pipe-status" id="pipeStatus">Ready</span>
+      </div>
+      <svg class="dag" id="dag" viewBox="0 0 1200 470" role="img" aria-label="Pipeline graph: trigger, four parallel jobs, report job, outputs">
+        <defs>
+          <linearGradient id="edgeGrad" x1="0" x2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+          <linearGradient id="barGrad" x1="0" x2="1"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+        </defs>
+        <g id="edges"></g><g id="particles"></g><g id="nodes"></g>
+      </svg>
+      <div class="pipe-detail">
+        <div class="card" id="jobDetail" aria-live="polite"></div>
+        <div class="card"><h3>Good to know</h3>
+          <dl>
+            <dt>Parallel</dt><dd>The 4 gates start together; the slowest (UI tests, ~5 min) sets the pace. A full run takes about 6 minutes.</dd>
+            <dt>Least privilege</dt><dd>The token is read-only by default; only scanners get <code>security-events: write</code> and only the report job may push.</dd>
+            <dt>Pinned tools</dt><dd>Gitleaks and Trivy run from Docker images pinned by digest: CI runs exactly what was verified.</dd>
+            <dt>Always report</dt><dd><code>if: !cancelled()</code> on the report job: a failing gate still produces reports.</dd>
+            <dt>One run at a time</dt><dd><code>concurrency</code> cancels an older run of the same branch when you push again.</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= SECURITY -->
+<section id="security">
+  <div class="wrap">
+    <div class="eyebrow reveal">06 · Security (DevSecOps)</div>
+    <h2 class="reveal">Three scanners, three different risks</h2>
+    <p class="lead reveal">Each scanner writes SARIF, the standard format GitHub understands. The results go to the repository's Security tab, the job summary and one combined dashboard.</p>
+    <div class="sec-grid">
+      <div class="card scanner reveal" data-scan><div class="ico">🔑</div><div class="tool">Gitleaks 8.30.1</div><h3>Secret scanning</h3>
+        <p>Looks for passwords, API keys and tokens in <b>every commit of the git history</b>, not just the latest files. A secret deleted later is still leaked.</p>
+        <div class="gate"><b>Gate:</b> any secret found fails the build. Output is redacted.</div></div>
+      <div class="card scanner reveal d1" data-scan><div class="ico">🧠</div><div class="tool">GitHub CodeQL</div><h3>SAST: static analysis</h3>
+        <p>Compiles our Java and runs the <code>security-and-quality</code> query suite: injection, unsafe APIs, resource leaks and code-quality issues.</p>
+        <div class="gate"><b>Gate:</b> high or critical security findings fail the build; quality notes are reported only.</div></div>
+      <div class="card scanner reveal d2" data-scan><div class="ico">📦</div><div class="tool">Trivy 0.77 · CycloneDX</div><h3>SCA: dependencies + SBOM</h3>
+        <p>Resolves the <b>whole Maven dependency tree</b> (direct and transitive) and checks each library against known CVEs. Also writes an SBOM listing every component.</p>
+        <div class="gate"><b>Gate:</b> fixable HIGH or CRITICAL vulnerabilities fail the build.</div></div>
+    </div>
+    <div class="ba">
+      <div class="reveal"><div class="eyebrow">Real result from this project</div>
+        <h3>The first scan found 27 known vulnerabilities</h3>
+        <p>One was critical: <b>CVE-2025-4641 in WebDriverManager</b> itself. The other 26 sat in older libraries pulled in underneath:
+          <b>Jackson 2.10.3</b> alone had 19, plus Apache HttpClient/HttpCore 5.2, commons-lang3, Guava and OpenTelemetry.
+          The fix: remove WebDriverManager (Selenium's built-in Selenium Manager does the same job) and upgrade Selenium to 4.54 and TestNG to 7.12.
+          Fewer libraries, none with a known vulnerability.</p>
+        <div class="toggle" role="group" aria-label="Before or after the fix"><button id="tBefore" class="on">Before</button><button id="tAfter">After</button></div>
+      </div>
+      <div class="card reveal d1"><div class="bars" id="bars">
+        <div class="brow"><span>Critical</span><div class="track"><div class="fill" data-b="1" data-a="0" style="background:var(--red)"></div></div><span class="n" data-b="1" data-a="0">1</span></div>
+        <div class="brow"><span>High</span><div class="track"><div class="fill" data-b="15" data-a="0" style="background:var(--orange)"></div></div><span class="n" data-b="15" data-a="0">15</span></div>
+        <div class="brow"><span>Medium</span><div class="track"><div class="fill" data-b="11" data-a="0" style="background:var(--amber)"></div></div><span class="n" data-b="11" data-a="0">11</span></div>
+        <div class="brow"><span>Libraries</span><div class="track"><div class="fill" data-b="68" data-a="47" style="background:linear-gradient(90deg,var(--indigo),var(--cyan))"></div></div><span class="n" data-b="68" data-a="47">68</span></div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= REPORTS -->
+<section id="reports">
+  <div class="wrap">
+    <div class="eyebrow reveal">07 · Reports</div>
+    <h2 class="reveal">Where to look after every run</h2>
+    <p class="lead reveal">Everything is published to GitHub Pages from <code>main</code>, and is also attached to each run as a single HTML file you can download and open offline.</p>
+    <div class="rep">
+      <div class="card reveal"><h3>📊 Allure report</h3><p>The test report for people: what ran, what each test did, and why it failed.</p>
+        <ul><li><b>Overview</b>: pass rate, environment (browser, Selenium, Java, OS, runner)</li><li><b>Tree</b> grouped Flights / Hotels / Buses / Navigation → journeys vs validation</li>
+          <li><b>Steps</b> with real values: "Set From: type 'Mumbai', pick (BOM)"</li><li><b>Severity</b> from the manual sheet, <b>categories</b> (product vs test errors, skipped, flaky)</li>
+          <li><b>Evidence</b> on failure: screenshot, page HTML, URL</li><li><b>Trends</b> across runs (history kept on the Pages branch)</li></ul>
+        <div class="where">Pages <a data-site="allure/" href="#">/allure/</a> · artifact <code>allure-report.html</code> · local <code>mvn allure:serve</code></div></div>
+      <div class="card reveal d1"><h3>🔐 Security dashboard</h3><p>All three scanners on one page, built from their SARIF files.</p>
+        <ul><li>One card per scanner with severity counts</li><li>Searchable findings with severity filters and links to each CVE or rule</li>
+          <li>SBOM: all 47 components with exact versions and package URLs</li></ul>
+        <div class="where">Pages <a data-site="security/" href="#">/security/</a> · artifact <code>security-report.html</code></div></div>
+      <div class="card reveal d2"><h3>🛡️ GitHub Security tab</h3><p>Code-scanning alerts from Gitleaks, CodeQL and Trivy, kept and de-duplicated by GitHub across runs.</p>
+        <ul><li>Each alert links to the line or <code>pom.xml</code> entry</li><li>Shows when an alert was fixed</li><li>Visible to people with write access</li></ul>
+        <div class="where"><a data-gh="/security/code-scanning" href="#">Security → Code scanning</a></div></div>
+      <div class="card reveal d3"><h3>🧾 Run summary</h3><p>On each run's page, no download needed.</p>
+        <ul><li><b>Pipeline summary</b>: every gate's result in one table</li><li><b>Test results</b>: ✅ ❌ ⏭️ per test, time, error</li>
+          <li><b>Scanner summaries</b> and an annotation for every failure</li></ul>
+        <div class="where"><a data-gh="/actions/workflows/ci.yml" href="#">Actions → CI → a run</a></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= CHALLENGES -->
+<section id="challenges">
+  <div class="wrap">
+    <div class="eyebrow reveal">08 · Engineering challenges</div>
+    <h2 class="reveal">Problems we hit, and how they were solved</h2>
+    <p class="lead reveal">Testing a live site you don't own is mostly about handling things you can't control. Click a card for the answer.</p>
+    <div class="ch" id="ch">
+      <details class="cx reveal"><summary><span class="plus">+</span><span class="q"><b>One results page, three layouts</b><span class="p">Cleartrip A/B-tests its flight results: test-id cards, plain headings, or a table with no date strip.</span></span></summary>
+        <div class="a"><b>Solution:</b> locators anchored on what all layouts share (visible labels like "Wed, 13 Jan"). When a layout simply lacks a feature, the test is <i>skipped with a clear reason</i>, not marked as a false pass or a false failure.</div></details>
+      <details class="cx reveal d1"><summary><span class="plus">+</span><span class="q"><b>CI sees a different site than a laptop</b><span class="p">GitHub's US servers got the table layout; tests passed locally and failed in CI.</span></span></summary>
+        <div class="a"><b>Solution:</b> every failed or skipped test saves a screenshot, the full page HTML and the URL, attached to Allure, so CI-only problems can be debugged without re-running.</div></details>
+      <details class="cx reveal d2"><summary><span class="plus">+</span><span class="q"><b>A stale chromedriver on the PATH</b><span class="p">ChromeDriver 147 in /usr/local/bin vs Chrome 154: "session not created".</span></span></summary>
+        <div class="a"><b>Solution:</b> <code>DriverFactory</code> retries once with Selenium Manager's <code>--skip-driver-in-path</code>, which downloads the matching driver. This replaced the WebDriverManager library and its CVEs.</div></details>
+      <details class="cx reveal"><summary><span class="plus">+</span><span class="q"><b>Dates that never expire</b><span class="p">The sheet defines travel dates relative to the day of execution; a hard-coded date fails once it passes.</span></span></summary>
+        <div class="a"><b>Solution:</b> <code>DateUtils</code> computes them from today (<code>departureOffsetDays=30</code>, <code>returnOffsetDays=34</code> in <code>config.properties</code>), overridable with <code>-D</code> or environment variables.</div></details>
+      <details class="cx reveal d1"><summary><span class="plus">+</span><span class="q"><b>Lists that only render what's visible</b><span class="p">Flight results are virtualised: counting DOM cards under-counts.</span></span></summary>
+        <div class="a"><b>Solution:</b> read the site's own counter ("65 of 224 flights") for totals; use DOM cards only for what's on screen.</div></details>
+      <details class="cx reveal d2"><summary><span class="plus">+</span><span class="q"><b>Login pop-ups in the way</b><span class="p">Flights and hotels show different sign-in modals at random moments.</span></span></summary>
+        <div class="a"><b>Solution:</b> <code>BasePage.dismissPopups()</code> closes either one if present, and the click helper falls back to scrolling and then a JavaScript click when something overlaps a button.</div></details>
+      <details class="cx reveal"><summary><span class="plus">+</span><span class="q"><b>Generated CSS class names</b><span class="p">Class names like <code>sc-1x2y3z</code> change with every site deploy.</span></span></summary>
+        <div class="a"><b>Solution:</b> a locator policy in <code>BasePage</code>: id / data-testid / placeholder / aria-label first, then readable semantic classes, then visible text. Never hashed classes.</div></details>
+      <details class="cx reveal d1"><summary><span class="plus">+</span><span class="q"><b>A tool upgrade that silently breaks</b><span class="p">Maven Surefire 3.6 stopped reading TestNG suite files.</span></span></summary>
+        <div class="a"><b>Solution:</b> pinned Surefire 3.5.6 with a comment saying why, and told Dependabot to ignore 3.6+, so the weekly update PRs don't reintroduce it.</div></details>
+      <details class="cx reveal d2"><summary><span class="plus">+</span><span class="q"><b>Logs hidden behind a login</b><span class="p">Public-repo visitors can't open Actions logs or artifacts.</span></span></summary>
+        <div class="a"><b>Solution:</b> results are written to the run's summary and annotations, and the reports are published to GitHub Pages.</div></details>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= DEMO SCRIPT -->
+<section id="demo">
+  <div class="wrap">
+    <div class="eyebrow reveal">09 · Demo script</div>
+    <div class="demo-head"><h2 class="reveal" style="margin:0">A 10-minute walkthrough</h2><button class="btn small" id="demoReset">↺ Reset checklist</button></div>
+    <p class="lead reveal">Tick each step as you go; your progress is saved in this browser.</p>
+    <div class="demo" id="demoList"></div>
+  </div>
+</section>
+
+<!-- ======================================================= RUN LOCALLY -->
+<section id="run">
+  <div class="wrap">
+    <div class="eyebrow reveal">10 · Run it yourself</div>
+    <h2 class="reveal">Commands</h2>
+    <p class="lead reveal">Needs JDK 17+ and Maven. Selenium Manager downloads the right browser driver by itself. Settings: <code>-Dkey=value</code> beats an environment variable, which beats <code>config.properties</code>.</p>
+    <div class="run-grid">
+      <div class="term reveal"><div class="tb"><i></i><i></i><i></i><span>commands</span></div><div id="cmds"></div></div>
+      <div class="term reveal d1"><div class="tb"><i></i><i></i><i></i><span>mvn test -Dheadless=true · sample output, abridged</span></div><div class="typer" id="typer" aria-label="Example test run output"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================= STACK -->
+<section id="stack-sec" style="padding-top:40px">
+  <div class="wrap">
+    <div class="eyebrow reveal">11 · Tech stack</div>
+    <h2 class="reveal">Versions in use</h2>
+    <div class="card reveal" style="padding:6px 10px"><table class="stack-t"><tbody>
+      <tr><td>Language &amp; build</td><td><b>Java 17</b>, Maven, Surefire 3.5.6</td><td>pinned below 3.6, which drops testng.xml support</td></tr>
+      <tr><td>Browser automation</td><td><b>Selenium 4.54.0</b> + Selenium Manager</td><td>Chrome (default), Firefox, Edge; headless in CI</td></tr>
+      <tr><td>Test runner</td><td><b>TestNG 7.12.0</b></td><td>suites per module in <code>testng.xml</code></td></tr>
+      <tr><td>Reporting</td><td><b>Allure 3</b> (allure-testng 3.2.0, report 3.33.0), AspectJ 1.9.27</td><td><code>@Step</code> weaving, history and trends</td></tr>
+      <tr><td>CI/CD</td><td><b>GitHub Actions</b></td><td>checkout v7, setup-java v6, upload-artifact v7, codeql-action v4, cache v5</td></tr>
+      <tr><td>Secrets</td><td><b>Gitleaks 8.30.1</b></td><td>full git history, redacted output</td></tr>
+      <tr><td>SAST</td><td><b>CodeQL</b> (security-and-quality)</td><td>results in the Security tab</td></tr>
+      <tr><td>SCA &amp; SBOM</td><td><b>Trivy 0.77.0</b>, CycloneDX</td><td>Maven tree read from <code>~/.m2</code> (no Maven Central calls)</td></tr>
+      <tr><td>Dependency updates</td><td><b>Dependabot</b></td><td>weekly, Maven + GitHub Actions</td></tr>
+      <tr><td>Hosting</td><td><b>GitHub Pages</b></td><td><code>gh-pages</code> branch, rebuilt on every run of <code>main</code></td></tr>
+    </tbody></table></div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap"><span>Cleartrip E2E automation · project overview. Independent test project, not affiliated with Cleartrip.</span>
+  <span><a data-gh="" href="#">GitHub</a> · <a data-site="" href="#">Live site</a></span></div></footer>
+<div class="keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> sections · <kbd>P</kbd> exit</div>
+
+<script>
+(() => {
+  'use strict';
+  const REPO = 'https://github.com/Ghanshyam-Thacker-Simform/cleartrip-selenium-automation';
+  const SITE = 'https://ghanshyam-thacker-simform.github.io/cleartrip-selenium-automation/';
+  const onSite = location.hostname.endsWith('github.io');
+  const motion = document.documentElement.classList.contains('anim');
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ---------- links: relative on GitHub Pages, absolute when opened from disk ----------
+  $$('[data-site]').forEach(a => { a.href = (onSite ? './' : SITE) + a.dataset.site; if (!onSite) a.target = '_blank'; });
+  $$('[data-gh]').forEach(a => { a.href = REPO + a.dataset.gh; a.target = '_blank'; a.rel = 'noopener'; });
+
+  // ---------- reveal on scroll + section hooks ----------
+  const hooks = {};
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(entries => entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add('in');
+    const h = hooks[e.target.id]; if (h) { h(); delete hooks[e.target.id]; }
+    io.unobserve(e.target);
+  }), { threshold: 0.15 }) : null;
+  try {
+    $$('.reveal, #flow, #tests, [data-scan]').forEach(el => io ? io.observe(el) : el.classList.add('in'));
+  } catch (err) { document.documentElement.classList.remove('anim'); }
+
+  // ---------- counters ----------
+  $$('[data-count]').forEach(el => {
+    const target = +el.dataset.count; if (!motion || !target) return;
+    el.textContent = '0';
+    const obs = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return; obs.disconnect();
+      const t0 = performance.now();
+      const tick = now => { const p = Math.min(1, (now - t0) / 1400); el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }); obs.observe(el);
+  });
+
+  // ---------- nav highlight + progress ----------
+  const sections = $$('main section[id]');
+  const navLinks = $$('.topnav a');
+  const onScroll = () => {
+    const h = document.documentElement; $('#progress').style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + '%';
+    let cur = sections[0].id;
+    sections.forEach(s => { if (s.getBoundingClientRect().top < 140) cur = s.id; });
+    navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + cur));
+  };
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+  // ---------- presentation mode ----------
+  const togglePresent = () => { const on = document.documentElement.classList.toggle('present'); $('#presentBtn').textContent = on ? '■ Exit' : '▶ Present'; };
+  $('#presentBtn').addEventListener('click', togglePresent);
+  const goSection = dir => {
+    const tops = sections.map(s => s.getBoundingClientRect().top);
+    let i = tops.findIndex(t => t > 5); i = i < 0 ? sections.length : i;
+    const target = dir > 0 ? sections[i] : sections[Math.max(0, i - 2)];
+    if (target) target.scrollIntoView({ behavior: motion ? 'smooth' : 'auto' });
+  };
+  addEventListener('keydown', e => {
+    if (e.target.closest('input, textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'p' || e.key === 'P') togglePresent();
+    if (!document.documentElement.classList.contains('present')) return;
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); goSection(1); }
+    if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); goSection(-1); }
+  });
+
+  // ---------- live status from the last pipeline run (GitHub Pages only) ----------
+  if (onSite) fetch('run.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(run => {
+    if (!run) return;
+    const ok = run.stages.every(s => s.result === 'success');
+    const icon = { success: '✅', failure: '❌', cancelled: '⏹️', skipped: '⏭️' };
+    $('#live').classList.add(ok ? 'ok' : 'bad');
+    $('#liveText').innerHTML = `Last pipeline run <a href="${esc(run.run_url)}" target="_blank" rel="noopener">#${esc(run.run_number)}</a> on <code>${esc(run.commit)}</code>:`;
+    run.stages.forEach(s => { const sp = document.createElement('span'); sp.className = 'st'; sp.textContent = `${icon[s.result] || '❔'} ${s.label.replace(/^\S+\s/, '')}`; $('#live').appendChild(sp); });
+  }).catch(() => {});
+
+  // ======================================================= ARCHITECTURE
+  const LAYERS = {
+    tests: { k: 'Layer 1 · src/test/java/com/cleartrip/tests', t: 'Tests describe behaviour, not clicks',
+      li: ['<b>7 test classes</b>, one end-to-end and one validation class per module, grouped into suites in <code>testng.xml</code>',
+        'Each test reads like the manual case: search, filter, assert. <b>No locators, no waits</b> in test code',
+        'Allure labels on every class: <b>Epic / Feature / Story</b>, plus <b>@Severity</b> from the manual sheet'],
+      code: `<span class="a">@Feature</span>(<span class="s">"Flights"</span>) <span class="a">@Story</span>(<span class="s">"End-to-end journeys"</span>)
+<span class="k">public class</span> FlightE2ETest <span class="k">extends</span> BaseTest {
+  <span class="a">@Severity</span>(SeverityLevel.CRITICAL)
+  <span class="a">@Test</span>(description = <span class="s">"TC_E2E_01: one-way search, Non Stop filter, Book -> fare pop-up"</span>)
+  <span class="k">public void</span> <span class="f">tcE2E01_oneWaySearchFilterAndSelect</span>() { … }` },
+    base: { k: 'Layer 2 · BaseTest, TestListener', t: 'One browser per test, evidence on failure',
+      li: ['<code>@BeforeMethod</code> starts a fresh browser; <code>@AfterMethod(alwaysRun = true)</code> always closes it, so tests never share state',
+        '<b>TestListener</b>: on failure or skip it saves a <b>screenshot, the page HTML and the URL</b> and attaches them to the Allure test',
+        'It also writes the <b>Environment</b> panel of the report: base URL, browser, Selenium, Java, OS, local or CI'],
+      code: `<span class="k">public void</span> <span class="f">onTestFailure</span>(ITestResult result) { attachEvidence(result); }
+<span class="k">public void</span> <span class="f">onTestSkipped</span>(ITestResult result) { attachEvidence(result); }
+<span class="c">// screenshot + page HTML + URL → target/screenshots/ and the Allure test</span>` },
+    pages: { k: 'Layer 3 · src/main/java/com/cleartrip/pages', t: 'Page Objects own every locator',
+      li: ['<b>8 classes</b>: search and results pages per module, the header navigation, and <b>BasePage</b> with shared helpers',
+        '<b>BasePage</b>: explicit waits, a click that survives overlays, pop-up handling, URL parameter parsing',
+        '<b>57 <code>@Step</code> methods</b>: each action shows up as a readable step in Allure, with real argument values',
+        'Fluent API: <code>open().setFrom("Mumbai","BOM").setTo("Delhi","DEL")</code>'],
+      code: `<span class="a">@Step</span>(<span class="s">"Set From: type '{query}', pick ({airportCode})"</span>)
+<span class="k">public</span> FlightSearchPage <span class="f">setFrom</span>(String query, String airportCode) {
+  type(FROM, query);
+  click(suggestion(airportCode));
+  <span class="k">return this</span>;
+}` },
+    driver: { k: 'Layer 4 · DriverFactory, Config, utils', t: 'Which browser, how, and with which data',
+      li: ['<b>DriverFactory</b>: a ThreadLocal driver (parallel-safe); Chrome, Firefox or Edge; headless switch; 1920×1080',
+        'If a stale chromedriver blocks the session, it retries with <b>Selenium Manager --skip-driver-in-path</b>',
+        '<b>Config</b>: <code>-Dkey</code> → environment variable → <code>config.properties</code>',
+        '<b>DateUtils</b> keeps travel dates relative to today; <b>PriceUtils</b> turns "₹6,069" into 6069'],
+      code: `<span class="k">try</span> { <span class="k">return new</span> ChromeDriver(options); }
+<span class="k">catch</span> (SessionNotCreatedException e) {   <span class="c">// a stale chromedriver on PATH</span>
+  String driverPath = SeleniumManager.getInstance()
+      .getBinaryPaths(List.of(<span class="s">"--browser"</span>, <span class="s">"chrome"</span>, <span class="s">"--skip-driver-in-path"</span>))
+      .getDriverPath();
+  ChromeDriverService service = <span class="k">new</span> ChromeDriverService.Builder()
+      .usingDriverExecutable(<span class="k">new</span> File(driverPath)).build();
+  <span class="k">return new</span> ChromeDriver(service, options);
+}` },
+    selenium: { k: 'Layer 5 · Selenium 4.54', t: 'The W3C WebDriver protocol',
+      li: ['Selenium sends standard WebDriver commands to the browser\'s driver (ChromeDriver, GeckoDriver, EdgeDriver)',
+        '<b>Selenium Manager</b> (built in) finds or downloads the driver that matches the installed browser: no driver binaries in the repo',
+        'The same code runs on a laptop with a visible browser and in CI headless'] },
+    site: { k: 'Layer 6 · the system under test', t: 'Real Chrome, live cleartrip.com',
+      li: ['Tests run as a <b>guest</b> against the live website, so results reflect what users see today',
+        'They never log in or pay: journeys stop at the fare pop-up or seat map',
+        'The live site changes without notice (A/B layouts, pop-ups): see <a href="#challenges">Challenges</a>'] },
+  };
+  const showLayer = key => {
+    const L = LAYERS[key];
+    $$('.layer').forEach(b => b.classList.toggle('sel', b.dataset.layer === key));
+    $('#layerDetail').innerHTML = `<div class="card"><div class="kicker">${L.k}</div><h3>${L.t}</h3><ul>${L.li.map(x => `<li>${x}</li>`).join('')}</ul>${L.code ? `<pre class="code">${L.code}</pre>` : ''}</div>`;
+  };
+  $$('.layer').forEach(b => b.addEventListener('click', () => showLayer(b.dataset.layer)));
+  showLayer('tests');
+  const stackObs = new IntersectionObserver(([e]) => $('#stack').classList.toggle('play', e.isIntersecting), { threshold: .3 });
+  stackObs.observe($('#stack'));
+
+  // ======================================================= LIFECYCLE PLAYER
+  const dep = new Date(); dep.setDate(dep.getDate() + 30);
+  const pad = n => String(n).padStart(2, '0');
+  const depIso = `${dep.getFullYear()}-${pad(dep.getMonth() + 1)}-${pad(dep.getDate())}`;
+  const depUrl = `${pad(dep.getDate())}/${pad(dep.getMonth() + 1)}/${dep.getFullYear()}`;
+  const depNice = dep.toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+  $('#aDate').textContent = `"${depUrl}"`;
+  const CODE = [
+    ['c', '// BaseTest.java'],
+    ['', '<span class="a">@BeforeMethod</span>(alwaysRun = <span class="k">true</span>) <span class="k">public void</span> <span class="f">setUp</span>() { DriverFactory.start(); driver = DriverFactory.get(); }'],
+    ['', ''],
+    ['c', '// FlightE2ETest.java · TC_E2E_01 (bomToDel() helper inlined)'],
+    ['', '<span class="a">@Test</span>(description = <span class="s">"TC_E2E_01: one-way search, Non Stop filter, Book -&gt; fare pop-up"</span>)'],
+    ['', '<span class="k">public void</span> <span class="f">tcE2E01_oneWaySearchFilterAndSelect</span>() {'],
+    ['', '    <span class="k">new</span> FlightSearchPage(driver).open()'],
+    ['', '        .setFrom(<span class="s">"Mumbai"</span>, <span class="s">"BOM"</span>).setTo(<span class="s">"Delhi"</span>, <span class="s">"DEL"</span>)'],
+    ['', '        .selectOneWay().pickDepartureDate(departure()).clickSearch();'],
+    ['', '    FlightResultsPage results = <span class="k">new</span> FlightResultsPage(driver).waitForResults();'],
+    ['', '    Assert.assertEquals(results.urlParam(<span class="s">"from"</span>), <span class="s">"BOM"</span>, <span class="s">"origin in URL"</span>);'],
+    ['', '    Assert.assertEquals(results.urlParam(<span class="s">"to"</span>), <span class="s">"DEL"</span>, <span class="s">"destination in URL"</span>);'],
+    ['', '    Assert.assertEquals(results.urlParam(<span class="s">"depart_date"</span>), departure().format(URL_DATE), <span class="s">"date in URL"</span>);'],
+    ['', '    Assert.assertTrue(results.visibleFlightCount() &gt; 0, <span class="s">"flight cards listed"</span>);'],
+    ['', '    results.applyStopsFilter(<span class="s">"Non Stop"</span>).waitForResults();'],
+    ['', '    Assert.assertTrue(results.visibleFlightCount() &gt; 0, <span class="s">"results remain after Non Stop"</span>);'],
+    ['', '    results.bookFirstFlight();'],
+    ['', '    <span class="c">// the itinerary page errors for automated sessions: verify up to the fare pop-up</span>'],
+    ['', '    Assert.assertTrue(results.isFareModalDisplayed(), <span class="s">"fare pop-up opens after Book"</span>);'],
+    ['', '}'],
+    ['', ''],
+    ['c', '// TestListener.java · only when a test fails or is skipped'],
+    ['', '<span class="k">public void</span> <span class="f">onTestFailure</span>(ITestResult result) { attachEvidence(result); }  <span class="c">// screenshot + HTML + URL</span>'],
+    ['', ''],
+    ['c', '// BaseTest.java'],
+    ['', '<span class="a">@AfterMethod</span>(alwaysRun = <span class="k">true</span>) <span class="k">public void</span> <span class="f">tearDown</span>() { DriverFactory.quit(); }'],
+  ];
+  $('#code').innerHTML = CODE.map((l, i) => `<div class="ln" data-l="${i + 1}"><i>${i + 1}</i><span${l[0] ? ` class="${l[0]}"` : ''}>${l[1] || ' '}</span></div>`).join('');
+
+  const FLIGHTS = [['Airline A', '06:05 → 08:15', 'Non-stop', '₹6,124'], ['Airline B', '05:00 → 07:10', 'Non-stop', '₹6,670'], ['Airline C', '07:40 → 11:55', '1 stop', '₹5,980'],
+    ['Airline A', '11:30 → 13:40', 'Non-stop', '₹6,670'], ['Airline D', '14:10 → 19:05', '1 stop', '₹5,410'], ['Airline B', '20:15 → 22:25', 'Non-stop', '₹7,020']];
+  const S = [
+    { n: 'Start the browser', lines: [2], url: 'about:blank', steps: [] },
+    { n: 'Open the flights page', lines: [7], url: 'https://www.cleartrip.com/flights', steps: [['Open the Cleartrip flights search page'], ['Close login pop-ups if shown', 'sub']] },
+    { n: 'Fill in the search form', lines: [8, 9], url: 'https://www.cleartrip.com/flights',
+      steps: [["Set From: type 'Mumbai', pick (BOM)"], ["Set To: type 'Delhi', pick (DEL)"], ['Select One way'], [`Pick departure date ${depIso}`]] },
+    { n: 'Search', lines: [9, 10], url: `https://www.cleartrip.com/flights/results?from=BOM&to=DEL&depart_date=${depUrl}&adults=1&class=Economy`,
+      steps: [['Click Search Flights'], ['Wait for flight results to load']] },
+    { n: 'Check the URL and the results', lines: [11, 12, 13, 14], steps: [] },
+    { n: 'Filter: Non Stop', lines: [15, 16], steps: [['Filter stops: Non Stop'], ['Wait for flight results to load']] },
+    { n: 'Book → fare pop-up', lines: [17, 18, 19], steps: [['Click Book on the first flight'], ["Look for the 'Select fare' pop-up"]] },
+    { n: 'If something had failed…', lines: [23], steps: [['Screenshot', 'att'], ['Page HTML', 'att'], ['Page URL', 'att']] },
+    { n: 'Close the browser', lines: [26], steps: [] },
+  ];
+  const dotsNav = $('#pDots');
+  S.forEach((s, i) => { const b = document.createElement('button'); b.setAttribute('aria-label', `Step ${i + 1}: ${s.n}`); b.addEventListener('click', () => go(i)); dotsNav.appendChild(b); });
+  let cur = -1, playing = motion, timer = null, typing = [];
+  const vis = (id, on) => $(id).classList.toggle('hide', !on);
+  const clearTyping = () => { typing.forEach(clearTimeout); typing = []; };
+  const typeInto = (el, text, delay = 0, done) => {
+    if (!motion) { el.textContent = text; done && done(); return; }
+    el.innerHTML = '<span class="caret"></span>';
+    [...text].forEach((ch, i) => typing.push(setTimeout(() => { el.innerHTML = esc(text.slice(0, i + 1)) + '<span class="caret"></span>'; }, delay + i * 70)));
+    typing.push(setTimeout(() => { el.textContent = text; done && done(); }, delay + text.length * 70 + 120));
+  };
+  const renderList = (nonStopOnly) => {
+    const list = $('#mList'); list.querySelectorAll('.fcard').forEach(c => c.remove());
+    const rows = FLIGHTS.filter(f => !nonStopOnly || f[2] === 'Non-stop');
+    $('#mCount').innerHTML = `<b>${rows.length}</b> of 6 flights`;
+    rows.slice(0, 4).forEach((f, i) => {
+      const d = document.createElement('div'); d.className = 'fcard';
+      d.innerHTML = `<div class="al">${f[0]}<small>${f[2]}</small></div><div>${f[1]}</div><div class="dim" style="color:#7a809e">2h 10m</div><div style="display:flex;gap:8px;align-items:center"><span class="pr">${f[3]}</span><span class="bk"${i === 0 ? ' id="bk0"' : ''}>Book</span></div>`;
+      if (motion) { d.style.opacity = 0; d.style.transform = 'translateY(8px)'; setTimeout(() => { d.style.opacity = ''; d.style.transform = ''; }, 80 + i * 90); }
+      list.appendChild(d);
+    });
+  };
+  const setStepsLog = upto => {
+    const items = []; let total = 0;
+    for (let i = 0; i <= upto; i++) S[i].steps.forEach(st => { if (i === 7 && upto !== 7) return; items.push(st); });
+    total = items.filter(s => s[1] !== 'att').length;
+    $('#aSteps').innerHTML = items.map(s => `<li class="${s[1] || ''}">${esc(s[0])}</li>`).join('');
+    $('#aStatus').textContent = upto === 8 ? `✅ passed · ${total} steps` : upto === 7 ? '❌ example: failed → evidence attached' : 'running…';
+  };
+  function go(i) {
+    clearTyping(); cur = (i + S.length) % S.length; const s = S[cur];
+    $('#sNum').textContent = `Step ${cur + 1} of ${S.length}`; $('#sName').textContent = s.n;
+    $$('#pDots button').forEach((b, j) => b.classList.toggle('on', j === cur));
+    $$('#code .ln').forEach(l => l.classList.toggle('on', s.lines.includes(+l.dataset.l)));
+    const firstLine = $(`#code .ln[data-l="${s.lines[0]}"]`); if (firstLine) { const box = $('#code'); box.scrollTo({ top: firstLine.offsetTop - box.clientHeight / 2, behavior: motion ? 'smooth' : 'auto' }); }
+    if (s.url) $('#mUrl').textContent = s.url;
+    // defaults for each state
+    const boot = $('#mBoot');
+    boot.classList.toggle('hide', !(cur === 0 || cur === 8));
+    vis('#mForm', cur >= 1 && cur <= 2); vis('#mRes', cur >= 3 && cur <= 7); vis('#mAsserts', cur === 4); vis('#mModal', cur === 6); vis('#mEvidence', cur === 7);
+    $('#mEvidence').classList.remove('go');
+    $$('#mAsserts [data-a]').forEach(a => a.classList.remove('ok'));
+    ['#fFrom', '#fTo', '#fDate'].forEach(f => $(f).classList.remove('focus'));
+    $('#oNonStop').classList.toggle('on', cur >= 5 && cur <= 7);
+    $('#mOneWay').classList.toggle('on', cur >= 2);
+    if (cur === 0) { $('#bootText').textContent = 'Starting Chrome…'; $('#bootSub').textContent = 'DriverFactory.start() · Selenium Manager picks the driver'; $('#mUrl').textContent = 'about:blank'; boot.querySelector('.spinner').style.display = ''; }
+    if (cur === 8) { $('#bootText').textContent = 'Browser closed'; $('#bootSub').textContent = 'DriverFactory.quit() · the next test gets a fresh browser'; boot.querySelector('.spinner').style.display = 'none'; }
+    if (cur === 1) { ['#vFrom', '#vTo', '#vDate'].forEach(v => $(v).textContent = ''); }
+    if (cur === 2) {
+      $('#fFrom').classList.add('focus');
+      typeInto($('#vFrom'), 'Mumbai (BOM)', 100, () => { $('#fFrom').classList.remove('focus'); $('#fTo').classList.add('focus');
+        typeInto($('#vTo'), 'New Delhi (DEL)', 80, () => { $('#fTo').classList.remove('focus'); $('#fDate').classList.add('focus'); $('#vDate').textContent = depNice; }); });
+    }
+    if (cur >= 3 && cur <= 7) renderList(cur >= 5);
+    if (cur === 3 && motion) { $('#mSearch').classList.add('press'); setTimeout(() => $('#mSearch').classList.remove('press'), 300); }
+    if (cur === 4) $$('#mAsserts [data-a]').forEach((a, j) => motion ? typing.push(setTimeout(() => a.classList.add('ok'), 350 + j * 380)) : a.classList.add('ok'));
+    if (cur === 6 && $('#bk0')) $('#bk0').classList.add('press');
+    if (cur === 7) { const f = $('#mFlash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); typing.push(setTimeout(() => $('#mEvidence').classList.add('go'), 700)); }
+    setStepsLog(cur);
+  }
+  const schedule = () => { clearTimeout(timer); if (playing) timer = setTimeout(() => { go(cur + 1); schedule(); }, cur === 2 ? 3600 : 2700); };
+  const setPlaying = p => { playing = p; $('#pPlay').textContent = p ? '⏸ Pause' : '▶ Play'; schedule(); };
+  $('#pPlay').addEventListener('click', () => setPlaying(!playing));
+  $('#pNext').addEventListener('click', () => { setPlaying(false); go(cur + 1); });
+  $('#pPrev').addEventListener('click', () => { setPlaying(false); go(cur - 1); });
+  go(0);
+  if (!motion) setPlaying(false);
+  const playerObs = new IntersectionObserver(([e]) => { if (!e.isIntersecting) clearTimeout(timer); else schedule(); }, { threshold: .35 });
+  playerObs.observe($('#player'));
+
+  // ======================================================= COVERAGE
+  const TESTS = [
+    ['TC_E2E_01', 'Flights', 'e2e', 'critical', 'One-way search, Non Stop filter, Book → fare pop-up'],
+    ['TC_E2E_02', 'Flights', 'e2e', 'critical', 'Round trip: two result lists and one combined total'],
+    ['TC_E2E_03', 'Flights', 'e2e', 'normal', '2 adults, 1 child, 1 infant in Business class'],
+    ['TC_E2E_04', 'Flights', 'e2e', 'normal', 'Change the date from the results date strip (skipped on layouts without one)'],
+    ['TC_E2E_05', 'Flights', 'e2e', 'normal', 'Airline + stops filter, sort by price, clear filters'],
+    ['TC_E2E_06', 'Hotels', 'e2e', 'critical', 'Hotels in Panaji, star-category filter, open a hotel'],
+    ['TC_E2E_07', 'Hotels', 'e2e', 'normal', '2 rooms, 4 adults, 3 nights, sort by price (low to high)'],
+    ['TC_E2E_08', 'Buses', 'e2e', 'normal', 'Mumbai → Pune, AC + Sleeper, Cheapest, open seat selection'],
+    ['TC_E2E_09', 'Buses', 'e2e', 'normal', 'Departure-time filter (6 PM – 12 AM), then the next day’s date tab'],
+    ['TC_E2E_10', 'Navigation', 'e2e', 'critical', 'Flights → Hotels → Buses → Flights as a guest'],
+    ['TC_CRIT_01', 'Flights', 'val', 'critical', 'Same origin and destination is blocked with a message'],
+    ['TC_CRIT_02', 'Flights', 'val', 'critical', 'A return date before departure cannot be selected'],
+    ['TC_CRIT_03', 'Flights', 'val', 'normal', 'A past departure date cannot be selected'],
+    ['TC_CRIT_04', 'Flights', 'val', 'normal', 'An empty route produces no flight results'],
+    ['TC_CRIT_05', 'Flights', 'val', 'normal', 'Passenger limits are enforced'],
+    ['TC_CRIT_06', 'Flights', 'val', 'minor', 'Swap exchanges From and To, and back again'],
+    ['TC_CRIT_07', 'Flights', 'val', 'normal', 'Gibberish airport text gives no suggestions'],
+    ['TC_CRIT_08', 'Hotels', 'val', 'normal', 'A blank location does not search'],
+    ['TC_CRIT_09', 'Hotels', 'val', 'normal', 'Past dates and check-out rules'],
+    ['TC_CRIT_10', 'Buses', 'val', 'normal', 'Same or blank source/destination does not search'],
+  ];
+  const COLOR = { Flights: 'var(--flights)', Hotels: 'var(--hotels)', Buses: 'var(--buses)', Navigation: 'var(--nav)' };
+  $('#tests').innerHTML = TESTS.map((t, i) => `<div class="t" style="--c:${COLOR[t[1]]};--n:${i}" data-m="${t[1]}" data-k="${t[2]}" data-s="${t[3]}">
+    <div class="id">${t[0]}</div><h4>${esc(t[4])}</h4><div class="meta"><span class="tag">${t[1]}</span><span class="tag">${t[2] === 'e2e' ? 'End-to-end' : 'Validation'}</span><span class="sev ${t[3]}">${t[3]}</span></div></div>`).join('');
+  $$('#covFilters .fbtn').forEach(b => b.addEventListener('click', () => {
+    $$('#covFilters .fbtn').forEach(x => x.classList.toggle('on', x === b));
+    const f = b.dataset.f;
+    $$('#tests .t').forEach(t => t.classList.toggle('out', !(f === 'all' || t.dataset.m === f || t.dataset.k === f || t.dataset.s === f)));
+  }));
+
+  // ======================================================= PIPELINE DAG
+  const NS = 'http://www.w3.org/2000/svg';
+  const mk = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const NODES = [
+    { id: 'trigger', x: 20, y: 175, w: 190, h: 120, ico: '🚀', t: 'Trigger', sub: ['push · pull request', 'weekdays 07:30 IST', 'manual (pick browser)'], cls: 'trig' },
+    { id: 'secrets', x: 300, y: 22, w: 330, h: 86, ico: '🔑', t: 'Secret scan', sub: ['Gitleaks · full git history'], time: '~0:30', dur: 800 },
+    { id: 'sast', x: 300, y: 128, w: 330, h: 86, ico: '🧠', t: 'SAST', sub: ['CodeQL · security-and-quality'], time: '~1:25', dur: 1700 },
+    { id: 'deps', x: 300, y: 234, w: 330, h: 86, ico: '📦', t: 'Dependency scan', sub: ['Trivy · SBOM (CycloneDX)'], time: '~0:55', dur: 1100 },
+    { id: 'ui', x: 300, y: 340, w: 330, h: 86, ico: '🧪', t: 'UI tests', sub: ['Selenium + TestNG · headless Chrome'], time: '~5:20', dur: 6400 },
+    { id: 'report', x: 720, y: 165, w: 220, h: 140, ico: '📊', t: 'Reports', sub: ['Allure 3 report + history', 'security dashboard', 'pipeline summary'], time: '~0:35', dur: 900 },
+    { id: 'o1', x: 1010, y: 40, w: 170, h: 62, ico: '🌐', t: 'Allure site', sub: ['Pages · /allure/'], cls: 'out' },
+    { id: 'o2', x: 1010, y: 140, w: 170, h: 62, ico: '🌐', t: 'Security site', sub: ['Pages · /security/'], cls: 'out' },
+    { id: 'o3', x: 1010, y: 240, w: 170, h: 62, ico: '🛡️', t: 'Security tab', sub: ['code scanning'], cls: 'out' },
+    { id: 'o4', x: 1010, y: 340, w: 170, h: 62, ico: '🧾', t: 'Summary + files', sub: ['artifacts'], cls: 'out' },
+  ];
+  const N = Object.fromEntries(NODES.map(n => [n.id, n]));
+  const EDGES = [['trigger', 'secrets'], ['trigger', 'sast'], ['trigger', 'deps'], ['trigger', 'ui'],
+    ['secrets', 'report'], ['sast', 'report'], ['deps', 'report'], ['ui', 'report'], ['report', 'o1'], ['report', 'o2'], ['report', 'o4'],
+    ['secrets', 'o3'], ['sast', 'o3'], ['deps', 'o3']];
+  const edgeEls = {};
+  const pathFor = (a, b) => { const A = N[a], B = N[b]; const x1 = A.x + A.w, y1 = A.y + A.h / 2, x2 = B.x, y2 = B.y + B.h / 2, mx = (x1 + x2) / 2;
+    return `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`; };
+  EDGES.forEach(([a, b]) => {
+    if (b === 'o3') return; // drawn as a dashed side-channel below
+    edgeEls[a + '>' + b] = mk('path', { d: pathFor(a, b), class: 'edge' }, $('#edges'));
+  });
+  ['secrets', 'sast', 'deps'].forEach(a => {
+    const A = N[a], B = N.o3; const x1 = A.x + A.w, y1 = A.y + A.h / 2 + 18;
+    edgeEls[a + '>o3'] = mk('path', { d: `M${x1},${y1} C${x1 + 210},${y1} ${B.x - 160},${B.y + 31} ${B.x},${B.y + 31}`, class: 'edge', 'stroke-dasharray': '3 6', opacity: '.6' }, $('#edges'));
+  });
+  const nodeEls = {};
+  NODES.forEach(n => {
+    const g = mk('g', { class: `node ${n.cls || ''}`, tabindex: '0', role: 'button', 'aria-label': n.t }, $('#nodes'));
+    mk('rect', { class: 'box', x: n.x, y: n.y, width: n.w, height: n.h, rx: 14 }, g);
+    const t = mk('text', { x: n.x + 16, y: n.y + 30 }, g); t.textContent = `${n.ico}  ${n.t}`;
+    n.sub.forEach((s, i) => { const st = mk('text', { class: 'sub', x: n.x + 16, y: n.y + 52 + i * 18 }, g); st.textContent = s; });
+    if (n.dur) {
+      mk('rect', { class: 'bar-bg', x: n.x + 16, y: n.y + n.h - 16, width: n.w - 32, height: 5, rx: 3 }, g);
+      n.bar = mk('rect', { class: 'bar', x: n.x + 16, y: n.y + n.h - 16, width: n.w - 32, height: 5, rx: 3 }, g);
+      const tm = mk('text', { class: 'time', x: n.x + n.w - 16, y: n.y + 30, 'text-anchor': 'end' }, g); tm.textContent = n.time;
+      const ok = mk('text', { class: 'badge ok ico', x: n.x + n.w - 70, y: n.y + 32, 'text-anchor': 'end' }, g); ok.textContent = '✅';
+      const ko = mk('text', { class: 'badge ko ico', x: n.x + n.w - 70, y: n.y + 32, 'text-anchor': 'end' }, g); ko.textContent = '❌';
+    }
+    g.addEventListener('click', () => showJob(n.id)); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showJob(n.id); } });
+    nodeEls[n.id] = g;
+  });
+  const JOBS = {
+    trigger: ['🚀 Trigger', 'What starts the pipeline.', [['Events', 'push to <code>main</code>, every pull request, weekdays 02:00 UTC (07:30 IST), and manual "Run workflow"'], ['Manual inputs', 'browser: chrome / firefox / edge; TestNG suite file'], ['Concurrency', 'a newer push to the same branch cancels the older run']]],
+    secrets: ['🔑 Secret scan · Gitleaks', 'Checks every commit in the repository history for secrets (API keys, tokens, passwords, private keys).', [['How', 'Gitleaks 8.30.1 Docker image pinned by digest, full clone (<code>fetch-depth: 0</code>), output redacted'], ['Gate', 'any finding fails the job'], ['Results', 'job summary · Security tab (gitleaks) · security dashboard']]],
+    sast: ['🧠 SAST · CodeQL', 'GitHub\'s semantic code analysis: it builds a database of our Java code and queries it for vulnerable patterns.', [['How', 'CodeQL traces <code>mvn test-compile</code>, then runs the <code>security-and-quality</code> suite'], ['Gate', 'fails on high or critical <i>security</i> findings; quality notes are informational'], ['Results', 'Security → Code scanning · job summary · security dashboard']]],
+    deps: ['📦 Dependency scan · Trivy + SBOM', 'Checks every library we ship, including transitive ones, against the vulnerability database.', [['How', 'Maven resolves the tree into <code>~/.m2</code>; pinned Trivy 0.77 reads it offline'], ['Gate', 'fixable HIGH or CRITICAL vulnerabilities fail the job'], ['Results', 'SARIF to the Security tab · CycloneDX SBOM · dashboard']]],
+    ui: ['🧪 UI tests · Selenium + TestNG', 'Runs all 20 tests from <code>testng.xml</code> in headless Chrome on Ubuntu against cleartrip.com.', [['How', '<code>mvn test -Dheadless=true</code>; Chrome is preinstalled, Selenium Manager matches the driver'], ['Gate', 'any failed test fails the job (skipped tests don\'t)'], ['Results', 'per-test table in the summary, Allure results, screenshots and page HTML']]],
+    report: ['📊 Reports', 'Runs after the four gates, even when one of them failed, so the evidence is always there.', [['Allure', 'Allure 3 report with history from the last run, plus a single-file copy'], ['Security', 'one dashboard from all SARIF files and the SBOM'], ['Publish', 'from <code>main</code>: pushed to the <code>gh-pages</code> branch → GitHub Pages']]],
+    o1: ['🌐 Allure report on GitHub Pages', 'The latest test report at a stable URL, with trends across runs.', [['Open', '<a data-site2="allure/" href="#">/allure/</a>']]],
+    o2: ['🌐 Security dashboard on GitHub Pages', 'Gitleaks, CodeQL and Trivy findings and the SBOM on one page.', [['Open', '<a data-site2="security/" href="#">/security/</a>']]],
+    o3: ['🛡️ GitHub Security tab', 'All three scanners upload SARIF; GitHub tracks each alert, de-duplicates it and records when it was fixed.', [['Open', `<a href="${REPO}/security/code-scanning" target="_blank" rel="noopener">Security → Code scanning</a>`]]],
+    o4: ['🧾 Run summary and downloads', 'On every run page: the pipeline table, per-test results and scanner summaries. Downloads: allure-report.html, security-report.html, raw results.', [['Open', `<a href="${REPO}/actions/workflows/ci.yml" target="_blank" rel="noopener">Actions → CI</a>`]]],
+  };
+  function showJob(id) {
+    const [t, p, rows] = JOBS[id];
+    $$('#nodes .node').forEach(g => g.classList.remove('sel')); nodeEls[id].classList.add('sel');
+    $('#jobDetail').innerHTML = `<h3>${t}</h3><p>${p}</p><dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>`;
+    $$('#jobDetail [data-site2]').forEach(a => { a.href = (onSite ? './' : SITE) + a.dataset.site2; a.target = '_blank'; });
+  }
+  showJob('ui');
+
+  let runToken = 0;
+  const particles = $('#particles');
+  const spark = (key, dur = 900) => {
+    const p = edgeEls[key]; if (!p || !motion) return;
+    const c = mk('circle', { r: 4.5, class: 'particle' }, particles);
+    const len = p.getTotalLength(), t0 = performance.now();
+    const step = now => { const k = Math.min(1, (now - t0) / dur); const pt = p.getPointAtLength(len * k); c.setAttribute('cx', pt.x); c.setAttribute('cy', pt.y); if (k < 1) requestAnimationFrame(step); else c.remove(); };
+    requestAnimationFrame(step);
+  };
+  const setNode = (id, state) => { const g = nodeEls[id]; g.classList.remove('running', 'done', 'fail', 'lit'); if (state) g.classList.add(state); };
+  const animateBar = (n, dur, token) => new Promise(res => {
+    if (!motion) { n.bar.style.transform = 'scaleX(1)'; return res(); }
+    const t0 = performance.now();
+    const step = now => { if (token !== runToken) return res(); const k = Math.min(1, (now - t0) / dur); n.bar.style.transform = `scaleX(${k})`; if (k < 1) requestAnimationFrame(step); else res(); };
+    requestAnimationFrame(step);
+  });
+  const wait = ms => new Promise(r => setTimeout(r, motion ? ms : 0));
+  async function runPipeline(leak) {
+    const token = ++runToken;
+    const status = $('#pipeStatus');
+    status.className = 'pipe-status run'; status.textContent = 'Running…';
+    NODES.forEach(n => { setNode(n.id, null); if (n.bar) n.bar.style.transform = 'scaleX(0)'; });
+    Object.values(edgeEls).forEach(e => e.classList.remove('live'));
+    setNode('trigger', 'lit'); await wait(350); if (token !== runToken) return;
+    const gates = ['secrets', 'sast', 'deps', 'ui'];
+    gates.forEach(g => { edgeEls['trigger>' + g].classList.add('live'); spark('trigger>' + g, 700); });
+    await wait(650); if (token !== runToken) return;
+    const results = await Promise.all(gates.map(async g => {
+      setNode(g, 'running'); await animateBar(N[g], N[g].dur, token); if (token !== runToken) return null;
+      const failed = leak && g === 'secrets'; setNode(g, failed ? 'fail' : 'done');
+      edgeEls[g + '>report'].classList.add('live'); spark(g + '>report', 700);
+      if (g !== 'ui') { edgeEls[g + '>o3'].classList.add('live'); spark(g + '>o3', 900); }
+      return !failed;
+    }));
+    if (token !== runToken) return;
+    await wait(500); setNode('report', 'running'); await animateBar(N.report, N.report.dur, token); if (token !== runToken) return;
+    setNode('report', 'done');
+    for (const o of ['o1', 'o2', 'o3', 'o4']) { if (edgeEls['report>' + o]) { edgeEls['report>' + o].classList.add('live'); spark('report>' + o, 600); } await wait(220); setNode(o, 'lit'); }
+    const ok = results.every(Boolean);
+    status.className = 'pipe-status ' + (ok ? 'ok' : 'bad');
+    status.textContent = ok ? '✅ All gates passed · reports published' : '❌ Secret scan failed · reports still published';
+    if (!ok) showJob('secrets');
+  }
+  $('#runOk').addEventListener('click', () => runPipeline(false));
+  $('#runBad').addEventListener('click', () => runPipeline(true));
+  hooks.__pipe = true;
+  const pipeObs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { pipeObs.disconnect(); runPipeline(false); } }, { threshold: .4 });
+  pipeObs.observe($('#dag'));
+
+  // ======================================================= SECURITY BEFORE/AFTER
+  const setBars = which => {
+    $('#tBefore').classList.toggle('on', which === 'b'); $('#tAfter').classList.toggle('on', which === 'a');
+    $$('#bars .fill').forEach(f => { const v = +f.dataset[which]; f.style.setProperty('--w', (v / 68 * 100) + '%'); });
+    $$('#bars .n').forEach(n => { n.textContent = n.dataset[which]; });
+  };
+  setBars('b');
+  $('#tBefore').addEventListener('click', () => setBars('b'));
+  $('#tAfter').addEventListener('click', () => setBars('a'));
+  const barsObs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { barsObs.disconnect(); if (motion) setTimeout(() => setBars('a'), 1800); } }, { threshold: .6 });
+  barsObs.observe($('#bars'));
+
+  // ======================================================= DEMO SCRIPT
+  const DEMO = [
+    ['Open the repository', 'README, folder layout: pages/, tests/, .github/workflows/ci.yml.', REPO],
+    ['Show the pipeline graph', 'Actions → CI → latest run: four gates in parallel feeding the report job.', REPO + '/actions/workflows/ci.yml'],
+    ['Read the run summary', 'Pipeline table, per-test results, the three scanner summaries.', REPO + '/actions/workflows/ci.yml'],
+    ['Open the Allure report', 'Overview → Environment → Flights › End-to-end journeys › TC_E2E_01 → its steps.', 'site:allure/'],
+    ['Show failure evidence', 'A failed or skipped test → screenshot, page HTML and URL attachments; the Categories tab.', 'site:allure/'],
+    ['Open the security dashboard', 'Gitleaks, CodeQL and Trivy cards, the SBOM list, and the before/after story (27 → 0).', 'site:security/'],
+    ['Security tab', 'Security → Code scanning: alerts from all three scanners, tracked over time.', REPO + '/security/code-scanning'],
+    ['Trigger a run live', 'Actions → CI → Run workflow: an on-demand run. The browser input also offers firefox and edge; chrome is the tested default.', REPO + '/actions/workflows/ci.yml'],
+    ['Dependabot', 'Weekly PRs keep Selenium, Allure and the actions current; each PR runs the whole pipeline.', REPO + '/network/updates'],
+    ['Wrap up', 'This page: architecture → test flow → pipeline → security → reports.', '#hero'],
+  ];
+  const KEY = 'ct-demo-done';
+  let done = []; try { done = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { done = []; }
+  const renderDemo = () => {
+    $('#demoList').innerHTML = DEMO.map((d, i) => {
+      const href = d[2].startsWith('site:') ? (onSite ? './' : SITE) + d[2].slice(5) : d[2];
+      const ext = href.startsWith('http');
+      return `<div class="dstep${done.includes(i) ? ' done' : ''}"><button class="dn" data-i="${i}" aria-label="Mark step ${i + 1} done">${done.includes(i) ? '✓' : i + 1}</button>
+        <div><b>${esc(d[0])}</b><span>${esc(d[1])}</span></div><a class="btn small" href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ''}>Open ↗</a></div>`;
+    }).join('');
+    $$('#demoList .dn').forEach(b => b.addEventListener('click', () => {
+      const i = +b.dataset.i; done = done.includes(i) ? done.filter(x => x !== i) : [...done, i];
+      try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) { /* private mode */ }
+      renderDemo();
+    }));
+  };
+  renderDemo();
+  $('#demoReset').addEventListener('click', () => { done = []; try { localStorage.removeItem(KEY); } catch (e) { } renderDemo(); });
+
+  // ======================================================= RUN LOCALLY
+  const CMDS = [
+    ['mvn test', 'all 20 tests, visible Chrome'],
+    ['mvn test -Dheadless=true', 'same as CI'],
+    ['mvn test -Dbrowser=firefox', 'or edge'],
+    ["mvn test -Dtest='FlightE2ETest#tcE2E01*'", 'a single test'],
+    ['mvn allure:serve', 'build and open the Allure report'],
+    ['mvn allure:report', 'static report in target/site/allure-maven-plugin'],
+    ['docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact', 'secret scan of the whole history, like CI'],
+  ];
+  $('#cmds').innerHTML = CMDS.map((c, i) => `<div class="cmd"><div><span class="p">$</span> ${esc(c[0])}<br><span class="cm"># ${esc(c[1])}</span></div><button class="copy" data-i="${i}">Copy</button></div>`).join('');
+  $$('#cmds .copy').forEach(b => b.addEventListener('click', async () => {
+    const text = CMDS[+b.dataset.i][0];
+    try { await navigator.clipboard.writeText(text); } catch (e) {
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (x) { } ta.remove();
+    }
+    b.textContent = 'Copied'; b.classList.add('ok'); setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('ok'); }, 1400);
+  }));
+  const OUT = [
+    ['dm', '[INFO] -------------------------------------------------------'],
+    ['dm', '[INFO]  T E S T S'],
+    ['dm', '[INFO] -------------------------------------------------------'],
+    ['', '[INFO] Running TestSuite'],
+    ['dm', '       suite "Cleartrip E2E": Flights, Hotels, Buses, Navigation'],
+    ['', '[INFO] Results:'],
+    ['ok', '[INFO] Tests run: 20, Failures: 0, Errors: 0, Skipped: 0'],
+    ['ok', '[INFO] BUILD SUCCESS'],
+    ['dm', '# results in target/allure-results → mvn allure:serve'],
+  ];
+  const typer = $('#typer');
+  const typeOut = () => {
+    if (!motion) { typer.innerHTML = OUT.map(l => `<span class="${l[0]}">${esc(l[1])}</span>`).join('\n'); return; }
+    typer.innerHTML = ''; let li = 0;
+    const next = () => { if (li >= OUT.length) return; const [c, t] = OUT[li++]; const sp = document.createElement('span'); sp.className = c; typer.appendChild(sp); if (li > 1) sp.before('\n');
+      let k = 0; const iv = setInterval(() => { sp.textContent = t.slice(0, ++k); if (k >= t.length) { clearInterval(iv); setTimeout(next, 260); } }, 14); };
+    next();
+  };
+  const typerObs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { typerObs.disconnect(); typeOut(); } }, { threshold: .4 });
+  typerObs.observe(typer);
+})();
+</script>
+</body>
+</html>

@@ -42,7 +42,8 @@ public class HotelE2ETest extends BaseTest {
         results.openChip("Star category").chooseOption("4-star");
         results.waitForUrlParam("starFilter", "4");
         Assert.assertTrue(results.hotelCount() > 0, "hotels remain after star filter (before: " + before + ")");
-        // The sponsored "Deal of the day" card is promoted and ignores the star filter, so it is excluded.
+        // Only the search's own results count: sponsored "Deal of the day" cards and the unfiltered
+        // "Other hotels near ..." section after the last match ignore the star filter, so they are excluded.
         var organic = results.organicHotelTexts();
         Assert.assertFalse(organic.isEmpty(), "organic hotels listed");
         for (String card : organic) {
