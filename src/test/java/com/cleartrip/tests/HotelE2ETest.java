@@ -4,15 +4,24 @@ import com.cleartrip.base.BaseTest;
 import com.cleartrip.pages.HotelResultsPage;
 import com.cleartrip.pages.HotelSearchPage;
 import com.cleartrip.utils.DateUtils;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
+@Epic("Cleartrip web")
+@Feature("Hotels")
+@Story("End-to-end journeys")
 public class HotelE2ETest extends BaseTest {
     private static final DateTimeFormatter URL_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
+    @Severity(SeverityLevel.CRITICAL)
     @Test(description = "TC_E2E_06: search hotels in Panaji, filter by star category, open a hotel")
     public void tcE2E06_searchFilterAndOpenHotel() {
         LocalDate checkIn = DateUtils.daysFromToday(14);
@@ -44,6 +53,7 @@ public class HotelE2ETest extends BaseTest {
         Assert.assertTrue(href.contains("/hotels/details/"), "first card links to a hotel detail page: " + href);
     }
 
+    @Severity(SeverityLevel.NORMAL)
     @Test(description = "TC_E2E_07: 2 rooms, 4 adults, 3 nights, sort")
     public void tcE2E07_multiRoomLongerStay() {
         LocalDate checkIn = DateUtils.daysFromToday(14);

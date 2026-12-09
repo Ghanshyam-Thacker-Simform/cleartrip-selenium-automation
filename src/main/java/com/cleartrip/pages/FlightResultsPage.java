@@ -1,6 +1,7 @@
 package com.cleartrip.pages;
 
 import com.cleartrip.utils.PriceUtils;
+import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -26,6 +27,7 @@ public class FlightResultsPage extends BasePage {
 
     public FlightResultsPage(WebDriver driver) { super(driver); }
 
+    @Step("Wait for flight results to load")
     public FlightResultsPage waitForResults() {
         wait.until(ExpectedConditions.urlContains("/flights/results"));
         wait.until(ExpectedConditions.visibilityOfElementLocated(CARD));
@@ -62,6 +64,7 @@ public class FlightResultsPage extends BasePage {
         return cards(leg).stream().map(this::priceOf).collect(Collectors.toList());
     }
 
+    @Step("Select flight card #{index} in leg {leg} (0 = onward, 1 = return)")
     public FlightResultsPage selectCard(int leg, int index) {
         WebElement card = cards(leg).get(index);
         scrollIntoView(card);
@@ -75,22 +78,26 @@ public class FlightResultsPage extends BasePage {
 
     // ---- filters & sorting -------------------------------------------------------------------------------
     /** Stops tiles ("Non Stop", "1 Stop") are plain text blocks inside the STOPS filter. */
+    @Step("Filter stops: {label}")
     public FlightResultsPage applyStopsFilter(String label) {
         click(By.xpath("//p[normalize-space()='" + label + "']"));
         return this;
     }
 
     /** Airline rows are checkbox blocks (class checkbox-hover-border) identified by the airline name. */
+    @Step("Filter airline: {airline}")
     public FlightResultsPage applyAirlineFilter(String airline) {
         click(By.xpath("//div[contains(@class,'checkbox-hover-border')][.//p[normalize-space()='" + airline + "']]"));
         return this;
     }
 
+    @Step("Sort by price")
     public FlightResultsPage sortByPrice() {
         click(By.xpath("//p[normalize-space()='Price']"));
         return this;
     }
 
+    @Step("Clear all filters")
     public FlightResultsPage clearAllFilters() { click(CLEAR_ALL); return this; }
 
     // ---- date strip ----------------------------------------------------------------------------------------
@@ -109,6 +116,7 @@ public class FlightResultsPage extends BasePage {
      * A third layout (seen on GitHub-hosted runners) is a plain table with no date strip at all. Waits briefly
      * for any "Wed, 13 Jan" label to appear.
      */
+    @Step("Check that this results layout has a date strip")
     public boolean hasDateStrip() {
         try {
             new org.openqa.selenium.support.ui.WebDriverWait(driver, java.time.Duration.ofSeconds(10))
@@ -123,6 +131,7 @@ public class FlightResultsPage extends BasePage {
      * Clicks the date cell labelled like "Wed, 13 Jan"; false if it is not in the strip. The strip re-renders
      * (briefly empty) after every click, so poll and retry on stale/intercepted elements.
      */
+    @Step("Click {date} in the date strip")
     public boolean clickDate(LocalDate date) {
         By cell = By.xpath("//*[self::p or self::h4][normalize-space()='" + DATE_CARD_TEXT.format(date) + "']");
         try {
@@ -145,12 +154,14 @@ public class FlightResultsPage extends BasePage {
     }
 
     // ---- booking ---------------------------------------------------------------------------------------------
+    @Step("Click Book on the first flight")
     public void bookFirstFlight() {
         WebElement first = wait.until(ExpectedConditions.visibilityOfAllElementsLocatedBy(CARD)).get(0);
         first.findElement(By.xpath(".//button[.//h4[normalize-space()='Book']]")).click();
     }
 
     /** Round trip: one combined "Book now" bar replaces the per-card Book buttons. */
+    @Step("Look for the combined 'Book now' bar")
     public boolean isBookNowBarShown() {
         try {
             scrollIntoView(wait.until(ExpectedConditions.presenceOfElementLocated(BOOK_NOW)));
@@ -168,5 +179,6 @@ public class FlightResultsPage extends BasePage {
     }
 
     /** One-way: clicking Book opens a "Select fare" pop-up with a Continue button. */
+    @Step("Look for the 'Select fare' pop-up")
     public boolean isFareModalDisplayed() { return isPresent(FARE_MODAL_CONTINUE, 10); }
 }

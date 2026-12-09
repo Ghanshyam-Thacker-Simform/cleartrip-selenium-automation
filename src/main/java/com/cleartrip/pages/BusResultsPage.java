@@ -1,6 +1,7 @@
 package com.cleartrip.pages;
 
 import com.cleartrip.utils.PriceUtils;
+import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -26,6 +27,7 @@ public class BusResultsPage extends BasePage {
 
     public BusResultsPage(WebDriver driver) { super(driver); }
 
+    @Step("Wait for bus results to load")
     public BusResultsPage waitForResults() {
         waitForUrlContains("/bus/results");
         wait.until(ExpectedConditions.visibilityOfElementLocated(SELECT_SEAT));
@@ -35,17 +37,20 @@ public class BusResultsPage extends BasePage {
     public int foundCount() { return Integer.parseInt(text(FOUND_COUNT).replaceAll("[^0-9]", "")); }
 
     /** Filter pills (AC, Non-AC, Seater, Sleeper) expose data-testid="pill-title". */
+    @Step("Apply bus filter '{title}'")
     public BusResultsPage applyPill(String title) {
         click(By.xpath("//p[@data-testid='pill-title'][normalize-space()='" + title + "']"));
         return this;
     }
 
     /** Departure-time filter row, e.g. "6PM - 12AM". */
+    @Step("Filter departure time: {label}")
     public BusResultsPage applyDepartureWindow(String label) {
         click(By.xpath("//p[normalize-space()='" + label + "']"));
         return this;
     }
 
+    @Step("Sort by Cheapest")
     public BusResultsPage sortByCheapest() {
         click(By.xpath("//p[normalize-space()='Cheapest']"));
         return this;
@@ -64,6 +69,7 @@ public class BusResultsPage extends BasePage {
 
 
     /** True when the first bus has an enabled "Select seat" button. */
+    @Step("Open seat selection on the first bus")
     public boolean isSelectSeatReadyOnFirstBus() {
         WebElement btn = wait.until(ExpectedConditions.visibilityOfElementLocated(SELECT_SEAT));
         return btn.isEnabled();
@@ -79,6 +85,7 @@ public class BusResultsPage extends BasePage {
     }
 
     /** Clicks the date tab labelled like "Thu, 10 Dec". */
+    @Step("Click the {date} date tab")
     public void clickDateTab(LocalDate date) {
         String label = TAB_LABEL.format(date);
         click(By.xpath("//*[@data-testid='date-tabs']//*[@data-testid='date-val'][normalize-space()='" + label + "']"));

@@ -1,0 +1,29 @@
+# Allure 3 report settings, picked up automatically by `mvn allure:report` and `mvn allure:serve`.
+name: Cleartrip E2E automation
+
+# Failure buckets on the report's Categories tab. First matching rule wins.
+categories:
+  - name: Flaky tests            # passed and failed across recent runs (needs report history)
+    matchers:
+      flaky: true
+    groupByMessage: false
+  - name: Product errors         # an assertion failed: the site behaved differently than the test expects
+    matchers:
+      statuses: [failed]
+    groupBy: [severity]
+    expand: true
+  - name: Test errors            # broken: element not found, timeout, browser/driver problem
+    matchers:
+      statuses: [broken]
+    groupBy: [severity]
+    expand: true
+  - name: Skipped                # e.g. Cleartrip served a page layout without the feature under test
+    matchers:
+      statuses: [skipped]
+
+plugins:
+  awesome:
+    options:
+      reportLanguage: en
+      theme: auto
+      groupBy: [feature, story]   # tree: Flights > End-to-end journeys > TC_E2E_01 ...

@@ -3,11 +3,20 @@ package com.cleartrip.tests;
 import com.cleartrip.base.BaseTest;
 import com.cleartrip.pages.*;
 import com.cleartrip.utils.DateUtils;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
+@Epic("Cleartrip web")
+@Feature("Cross-module navigation")
+@Story("End-to-end journeys")
 public class NavigationE2ETest extends BaseTest {
 
+    @Severity(SeverityLevel.CRITICAL)
     @Test(description = "TC_E2E_10: Flights -> Hotels -> Buses -> Flights as a guest")
     public void tcE2E10_navigateAcrossModules() {
         // Flights

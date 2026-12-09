@@ -1,6 +1,7 @@
 package com.cleartrip.pages;
 
 import com.cleartrip.config.Config;
+import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 
@@ -22,6 +23,7 @@ public class HotelSearchPage extends BasePage {
 
     public HotelSearchPage(WebDriver driver) { super(driver); }
 
+    @Step("Open the Cleartrip hotels search page")
     public HotelSearchPage open() {
         driver.get(Config.get("baseUrl") + "/hotels");
         visible(LOCATION);
@@ -29,6 +31,7 @@ public class HotelSearchPage extends BasePage {
         return this;
     }
 
+    @Step("Set location: type '{query}', pick '{suggestionText}'")
     public HotelSearchPage setLocation(String query, String suggestionText) {
         type(LOCATION, query);
         click(By.xpath("//*[normalize-space(text())='" + suggestionText + "']"));
@@ -37,6 +40,7 @@ public class HotelSearchPage extends BasePage {
 
     public String locationValue() { return visible(LOCATION).getAttribute("value"); }
 
+    @Step("Pick check-in date {date}")
     public HotelSearchPage pickCheckIn(LocalDate date) {
         if (!isPresent(DAY_ANY, 1)) click(CHECK_IN); // calendar may already be open
         click(dayCell(date));
@@ -44,14 +48,17 @@ public class HotelSearchPage extends BasePage {
     }
 
     /** After check-in is picked the check-out calendar normally opens by itself. */
+    @Step("Pick check-out date {date}")
     public HotelSearchPage pickCheckOut(LocalDate date) {
         if (!isPresent(DAY_ANY, 2)) click(CHECK_OUT);
         click(dayCell(date));
         return this;
     }
 
+    @Step("Open the check-in calendar")
     public void openCheckInCalendar() { click(CHECK_IN); }
 
+    @Step("Check whether {date} can be selected")
     public boolean isDaySelectable(LocalDate date) {
         visible(DAY_ANY);
         var cells = all(dayCell(date));
@@ -59,6 +66,7 @@ public class HotelSearchPage extends BasePage {
     }
 
     /** Picks one of the "Quick select" options, e.g. "2 Rooms, 4 Adults". */
+    @Step("Choose rooms & guests: {quickOption}")
     public HotelSearchPage chooseGuests(String quickOption) {
         click(GUESTS);
         click(By.xpath("//li[contains(@class,'dropdown-new__item')][normalize-space()='" + quickOption + "']"));
@@ -67,6 +75,7 @@ public class HotelSearchPage extends BasePage {
 
     public String guestsSummary() { return text(GUESTS); }
 
+    @Step("Click Search hotels")
     public void clickSearch() { click(SEARCH_BTN); }
 
     public boolean isOnSearchPage() { return !currentUrl().contains("/hotels/results"); }

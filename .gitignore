@@ -9,3 +9,10 @@ result.txt
 __pycache__/
 test-results-*/
 test-results-*.zip
+# Allure 3 runtime and history cache (allure-maven)
+.allure/
+# CI working folders
+reports/
+site/
+downloads/
+allure-single/

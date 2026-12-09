@@ -1,5 +1,6 @@
 package com.cleartrip.pages;
 
+import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -15,6 +16,7 @@ public class HotelResultsPage extends BasePage {
 
     public HotelResultsPage(WebDriver driver) { super(driver); }
 
+    @Step("Wait for hotel results to load")
     public HotelResultsPage waitForResults() {
         waitForUrlContains("/hotels/results");
         visible(HEADING);
@@ -41,6 +43,7 @@ public class HotelResultsPage extends BasePage {
     }
 
     /** Waits for the results to re-render with the given query parameter (e.g. starFilter=4). */
+    @Step("Wait until the URL has {name}={value}")
     public HotelResultsPage waitForUrlParam(String name, String value) {
         wait.until(d -> value.equals(urlParam(name)));
         return waitForResults();
@@ -49,12 +52,14 @@ public class HotelResultsPage extends BasePage {
     public boolean isFilterBarShown() { return isPresent(FILTER_BAR, 5); }
 
     /** Opens the filter/sort chip by its visible label, e.g. "Star category" or "Sort by: Recommended". */
+    @Step("Open the '{startsWith}' filter")
     public HotelResultsPage openChip(String startsWith) {
         click(By.xpath("//div[@id='hotels_srp-filter-chips-root']//p[starts-with(normalize-space(),'" + startsWith + "')]"));
         return this;
     }
 
     /** Picks an option in the open filter/sort panel and confirms with Apply. */
+    @Step("Choose filter option '{label}'")
     public HotelResultsPage chooseOption(String label) {
         click(By.xpath("//*[normalize-space(text())='" + label + "']"));
         click(By.xpath("//*[normalize-space(text())='Apply']"));

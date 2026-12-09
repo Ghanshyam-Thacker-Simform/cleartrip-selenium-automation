@@ -1,6 +1,7 @@
 package com.cleartrip.pages;
 
 import com.cleartrip.config.Config;
+import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 
@@ -21,18 +22,21 @@ public class BusSearchPage extends BasePage {
 
     public BusSearchPage(WebDriver driver) { super(driver); }
 
+    @Step("Open the Cleartrip bus search page")
     public BusSearchPage open() {
         driver.get(Config.get("baseUrl") + "/bus");
         visible(FROM);
         return this;
     }
 
+    @Step("Set Leaving from: {city}")
     public BusSearchPage setFrom(String city) {
         type(FROM, city);
         click(By.xpath("//*[normalize-space(text())='" + city + "']"));
         return this;
     }
 
+    @Step("Set Going to: {city}")
     public BusSearchPage setTo(String city) {
         type(TO, city);
         click(By.xpath("//*[normalize-space(text())='" + city + "']"));
@@ -47,6 +51,7 @@ public class BusSearchPage extends BasePage {
      * The bus calendar is react-day-picker (rdp-*): a month heading (h3 "December 2026"), a next-month arrow
      * and enabled day buttons labelled by day number only, so we page to the right month first.
      */
+    @Step("Pick journey date {date}")
     public BusSearchPage pickDate(LocalDate date) {
         click(DATE);
         String month = MONTH_HEADING.format(date);
@@ -58,6 +63,7 @@ public class BusSearchPage extends BasePage {
         return this;
     }
 
+    @Step("Click Search Buses")
     public void clickSearch() { click(SEARCH_BTN); }
 
     public boolean isOnSearchPage() { return !currentUrl().contains("/bus/results"); }

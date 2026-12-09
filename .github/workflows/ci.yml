@@ -1,0 +1,275 @@
+name: CI
+
+# Four quality gates run in parallel; one reporting job then publishes the Allure and security reports.
+#
+#   secrets ──────┐
+#   sast ─────────┤
+#   dependencies ─┼──► report ──► GitHub Pages (gh-pages branch, main only)
+#   ui-tests ─────┘
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      browser:
+        description: Browser
+        type: choice
+        options: [chrome, firefox, edge]
+        default: chrome
+      suite:
+        description: TestNG suite file in src/test/resources
+        default: testng.xml
+  schedule:
+    - cron: "0 2 * * 1-5"   # weekdays 02:00 UTC (07:30 IST)
+
+# Least privilege: read-only unless a job asks for more.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Scanner images pinned by digest, so CI runs exactly the bits that were checked locally.
+  GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+  TRIVY_IMAGE: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+
+jobs:
+  secrets:
+    name: Secret scan · Gitleaks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write   # upload results to the Security tab
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0         # every commit, not just the latest
+      - name: Scan the whole git history for secrets
+        run: |
+          mkdir -p reports
+          docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/repo" "$GITLEAKS_IMAGE" \
+            git /repo --redact --no-banner --verbose \
+            --report-format sarif --report-path /repo/reports/gitleaks.sarif
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/sarif_report.py summary --title "🔑 Secret scan (Gitleaks)" reports/gitleaks.sarif
+      - name: Upload to GitHub code scanning
+        if: ${{ !cancelled() && hashFiles('reports/gitleaks.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: reports/gitleaks.sarif
+          category: gitleaks
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: security-gitleaks
+          path: reports/
+
+  sast:
+    name: SAST · CodeQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: java-kotlin
+          build-mode: manual
+          queries: security-and-quality
+      - name: Compile (CodeQL traces this build)
+        run: mvn -B -ntp -DskipTests test-compile
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:java-kotlin
+          output: reports
+      - name: Summary and gate (fails on high or critical security findings)
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/sarif_report.py summary --title "🧠 SAST (CodeQL)" --fail-on high reports/*.sarif
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: security-codeql
+          path: reports/
+
+  dependencies:
+    name: Dependency scan · Trivy + SBOM
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Resolve Maven dependencies (Trivy reads their POMs from ~/.m2)
+        run: mvn -B -ntp -q dependency:resolve
+      - name: Scan dependencies and write the SBOM
+        run: |
+          mkdir -p reports
+          .github/scripts/trivy.sh fs --scanners vuln --format sarif --output /src/reports/trivy.sarif /src
+          .github/scripts/trivy.sh fs --format cyclonedx --output /src/reports/sbom.cdx.json /src
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/sarif_report.py summary --title "📦 Dependency scan (Trivy)" reports/trivy.sarif
+      - name: Gate (fails on fixable high or critical vulnerabilities)
+        run: .github/scripts/trivy.sh fs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 /src
+      - name: Upload to GitHub code scanning
+        if: ${{ !cancelled() && hashFiles('reports/trivy.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: reports/trivy.sarif
+          category: trivy
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: security-trivy
+          path: reports/
+
+  ui-tests:
+    name: UI tests · Selenium + TestNG
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      # Chrome is preinstalled on ubuntu-latest; Selenium Manager fetches the matching driver.
+      - name: Run tests
+        run: >
+          mvn -B -ntp test
+          -Dheadless=true
+          -Dbrowser=${{ inputs.browser || 'chrome' }}
+          -Dsuite=${{ inputs.suite || 'testng.xml' }}
+          ${{ vars.BASE_URL && format('-DbaseUrl={0}', vars.BASE_URL) || '' }}
+      - name: Test summary
+        if: ${{ !cancelled() }}
+        run: python3 .github/scripts/test_summary.py target/surefire-reports/testng-results.xml
+      - name: Upload Allure results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results
+          path: target/allure-results/
+          if-no-files-found: warn
+      - name: Upload raw reports and failure screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-${{ github.run_number }}
+          path: |
+            target/surefire-reports/
+            target/screenshots/
+          if-no-files-found: warn
+          retention-days: 14
+
+  report:
+    name: Reports · Allure + security dashboard
+    needs: [secrets, sast, dependencies, ui-tests]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write          # push the report site to the gh-pages branch
+    env:
+      PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Cache the Allure runtime (Node + Allure 3, installed by allure-maven)
+        uses: actions/cache@v5
+        with:
+          path: |
+            .allure/node-*
+            .allure/allure-*
+            .allure/bin
+          key: allure-runtime-${{ hashFiles('pom.xml') }}
+      - name: Download Allure results
+        uses: actions/download-artifact@v8
+        continue-on-error: true   # missing if the test job broke before running tests
+        with:
+          name: allure-results
+          path: target/allure-results
+      - name: Download security scan results
+        uses: actions/download-artifact@v8
+        with:
+          pattern: security-*
+          path: reports
+          merge-multiple: true
+      - name: Restore Allure history from the published site (for trends)
+        run: |
+          mkdir -p .allure/history/report target/allure-results
+          if git fetch -q --depth=1 origin gh-pages 2>/dev/null; then
+            git show FETCH_HEAD:history/history.jsonl > .allure/history/report/history.jsonl 2>/dev/null || true
+          fi
+          echo "Previous runs in history: $(cat .allure/history/report/history.jsonl 2>/dev/null | wc -l)"
+      - name: Generate Allure report (site, plus a single-file copy to download)
+        run: |
+          mvn -B -ntp allure:report -Dallure.report.directory=site/allure
+          sed 's/^      reportLanguage: en$/&\n      singleFile: true/' allurerc.yml > "$RUNNER_TEMP/allurerc-single.yml"
+          .allure/bin/allure generate target/allure-results --config "$RUNNER_TEMP/allurerc-single.yml" --output allure-single --clean
+          mkdir -p downloads && cp allure-single/index.html downloads/allure-report.html
+      - name: Build the security dashboard
+        run: |
+          python3 .github/scripts/sarif_report.py html --out site/security/index.html \
+            --sbom reports/sbom.cdx.json reports/*.sarif
+          cp site/security/index.html downloads/security-report.html
+          cp reports/sbom.cdx.json site/security/ 2>/dev/null || true
+      - name: Pipeline summary
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: python3 .github/scripts/pipeline_summary.py
+      - name: Assemble the site
+        run: |
+          if [ -f project-overview.html ]; then cp project-overview.html site/index.html
+          else echo '<meta http-equiv="refresh" content="0; url=allure/">' > site/index.html; fi
+          mkdir -p site/history
+          cp .allure/history/report/history.jsonl site/history/ 2>/dev/null || true
+          touch site/.nojekyll
+      - name: Upload Allure report (single HTML file)
+        uses: actions/upload-artifact@v7
+        with:
+          path: downloads/allure-report.html
+          archive: false
+      - name: Upload security report (single HTML file)
+        uses: actions/upload-artifact@v7
+        with:
+          path: downloads/security-report.html
+          archive: false
+      - name: Publish to GitHub Pages (gh-pages branch)
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd site
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Reports for run #${GITHUB_RUN_NUMBER} (${GITHUB_SHA::7})"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+          echo "Published to $PAGES_URL" >> "$GITHUB_STEP_SUMMARY"

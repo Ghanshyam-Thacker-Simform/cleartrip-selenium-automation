@@ -7,14 +7,16 @@ import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.edge.EdgeDriver;
 import org.openqa.selenium.edge.EdgeOptions;
+import org.openqa.selenium.chrome.ChromeDriverService;
 import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.firefox.FirefoxOptions;
+import org.openqa.selenium.manager.SeleniumManager;
 
-import io.github.bonigarcia.wdm.WebDriverManager;
-
+import java.io.File;
 import java.time.Duration;
+import java.util.List;
 
-/** Thread-safe driver holder. Driver binaries are resolved by Selenium Manager (no WebDriverManager needed). */
+/** Thread-safe driver holder. Driver binaries are resolved by the built-in Selenium Manager. */
 public final class DriverFactory {
     private static final ThreadLocal<WebDriver> DRIVER = new ThreadLocal<>();
 
@@ -54,15 +56,19 @@ public final class DriverFactory {
 
     /**
      * A chromedriver left on the PATH (e.g. /usr/local/bin) takes priority over Selenium Manager and fails with
-     * "session not created" when its version differs from Chrome. On that error, download a matching driver with
-     * WebDriverManager and retry once.
+     * "session not created" when its version differs from Chrome. On that error, ask Selenium Manager for a
+     * matching driver while ignoring the PATH, and retry once.
      */
     private static WebDriver startChrome(ChromeOptions options) {
         try {
             return new ChromeDriver(options);
         } catch (SessionNotCreatedException e) {
-            WebDriverManager.chromedriver().setup(); // sets webdriver.chrome.driver to a matching download
-            return new ChromeDriver(options);
+            String driverPath = SeleniumManager.getInstance()
+                    .getBinaryPaths(List.of("--browser", "chrome", "--skip-driver-in-path"))
+                    .getDriverPath();
+            ChromeDriverService service = new ChromeDriverService.Builder()
+                    .usingDriverExecutable(new File(driverPath)).build();
+            return new ChromeDriver(service, options);
         }
     }
 

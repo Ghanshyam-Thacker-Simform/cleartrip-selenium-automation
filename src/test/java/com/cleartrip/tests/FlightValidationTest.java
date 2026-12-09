@@ -5,13 +5,22 @@ import com.cleartrip.config.Config;
 import com.cleartrip.pages.FlightSearchPage;
 import com.cleartrip.pages.FlightSearchPage.PassengerType;
 import com.cleartrip.utils.DateUtils;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
 import java.time.LocalDate;
 
+@Epic("Cleartrip web")
+@Feature("Flights")
+@Story("Validation rules (negative cases)")
 public class FlightValidationTest extends BaseTest {
 
+    @Severity(SeverityLevel.CRITICAL)
     @Test(description = "TC_CRIT_01: same origin and destination is blocked with a message")
     public void tcCrit01_sameOriginAndDestination() {
         FlightSearchPage page = new FlightSearchPage(driver).open().selectOneWay()
@@ -22,6 +31,7 @@ public class FlightValidationTest extends BaseTest {
         Assert.assertTrue(page.isOnSearchPage(), "must stay on search page; URL: " + page.currentUrl());
     }
 
+    @Severity(SeverityLevel.CRITICAL)
     @Test(description = "TC_CRIT_02: return date before departure is not selectable")
     public void tcCrit02_returnBeforeDeparture() {
         LocalDate departure = DateUtils.daysFromToday(Config.getInt("returnOffsetDays"));
@@ -33,6 +43,7 @@ public class FlightValidationTest extends BaseTest {
         Assert.assertFalse(page.isDaySelectable(departure.minusDays(3)), "earlier date must not be selectable");
     }
 
+    @Severity(SeverityLevel.NORMAL)
     @Test(description = "TC_CRIT_03: past departure date is not selectable")
     public void tcCrit03_pastDeparture() {
         FlightSearchPage page = new FlightSearchPage(driver).open().selectOneWay();
@@ -42,6 +53,7 @@ public class FlightValidationTest extends BaseTest {
         Assert.assertFalse(page.isDaySelectable(LocalDate.now().minusDays(1)), "yesterday must not be selectable");
     }
 
+    @Severity(SeverityLevel.NORMAL)
     @Test(description = "TC_CRIT_04: empty route does not produce flight results")
     public void tcCrit04_emptyRoute() {
         FlightSearchPage page = new FlightSearchPage(driver).open().selectOneWay();
@@ -52,6 +64,7 @@ public class FlightValidationTest extends BaseTest {
         Assert.assertTrue(page.isOnExplorePage(), "site opens Explore Anywhere; URL: " + page.currentUrl());
     }
 
+    @Severity(SeverityLevel.NORMAL)
     @Test(description = "TC_CRIT_05: passenger limits are enforced")
     public void tcCrit05_passengerLimits() {
         FlightSearchPage page = new FlightSearchPage(driver).open().openPassengerSelector();
@@ -69,6 +82,7 @@ public class FlightValidationTest extends BaseTest {
         Assert.assertTrue(adults >= 2 && adults <= 9, "adult cap is a sensible maximum, was " + adults);
     }
 
+    @Severity(SeverityLevel.MINOR)
     @Test(description = "TC_CRIT_06: swap exchanges From and To")
     public void tcCrit06_swapAirports() {
         FlightSearchPage page = new FlightSearchPage(driver).open().selectOneWay()
@@ -85,6 +99,7 @@ public class FlightValidationTest extends BaseTest {
         Assert.assertEquals(page.toValue(), to, "swap back restores To");
     }
 
+    @Severity(SeverityLevel.NORMAL)
     @Test(description = "TC_CRIT_07: gibberish airport text yields no suggestions")
     public void tcCrit07_invalidAirportText() {
         FlightSearchPage page = new FlightSearchPage(driver).open();

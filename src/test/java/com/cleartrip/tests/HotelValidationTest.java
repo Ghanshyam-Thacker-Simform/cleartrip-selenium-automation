@@ -3,13 +3,22 @@ package com.cleartrip.tests;
 import com.cleartrip.base.BaseTest;
 import com.cleartrip.pages.HotelSearchPage;
 import com.cleartrip.utils.DateUtils;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
 import java.time.LocalDate;
 
+@Epic("Cleartrip web")
+@Feature("Hotels")
+@Story("Validation rules (negative cases)")
 public class HotelValidationTest extends BaseTest {
 
+    @Severity(SeverityLevel.NORMAL)
     @Test(description = "TC_CRIT_08: blank location does not search")
     public void tcCrit08_blankLocation() {
         HotelSearchPage page = new HotelSearchPage(driver).open();
@@ -17,6 +26,7 @@ public class HotelValidationTest extends BaseTest {
         Assert.assertTrue(page.isOnSearchPage(), "must stay on the form; URL: " + page.currentUrl());
     }
 
+    @Severity(SeverityLevel.NORMAL)
     @Test(description = "TC_CRIT_09: past dates and check-out rules")
     public void tcCrit09_dateRules() {
         HotelSearchPage page = new HotelSearchPage(driver).open().setLocation("Goa", "Panaji");

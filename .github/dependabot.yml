@@ -1,0 +1,26 @@
+# Weekly pull requests that keep libraries and GitHub Actions current. Each PR runs the full CI pipeline,
+# so an upgrade only merges once tests and security gates pass.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      selenium:
+        patterns: ["org.seleniumhq.selenium:*"]
+      allure:
+        patterns: ["io.qameta.allure:*"]
+    ignore:
+      # 3.6+ runs TestNG on the JUnit Platform and drops testng.xml suites (see pom.xml)
+      - dependency-name: org.apache.maven.plugins:maven-surefire-plugin
+        versions: [">= 3.6.0"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

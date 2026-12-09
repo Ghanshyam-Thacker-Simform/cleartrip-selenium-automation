@@ -6,6 +6,11 @@ import com.cleartrip.pages.FlightResultsPage;
 import com.cleartrip.pages.FlightSearchPage;
 import com.cleartrip.pages.FlightSearchPage.PassengerType;
 import com.cleartrip.utils.DateUtils;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import org.openqa.selenium.WebElement;
 import org.testng.Assert;
 import org.testng.SkipException;
@@ -17,6 +22,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+@Epic("Cleartrip web")
+@Feature("Flights")
+@Story("End-to-end journeys")
 public class FlightE2ETest extends BaseTest {
     private static final DateTimeFormatter URL_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -28,6 +36,7 @@ public class FlightE2ETest extends BaseTest {
         return new FlightSearchPage(driver).open().setFrom("Mumbai", "BOM").setTo("Delhi", "DEL");
     }
 
+    @Severity(SeverityLevel.CRITICAL)
     @Test(description = "TC_E2E_01: one-way search, Non Stop filter, Book -> fare pop-up")
     public void tcE2E01_oneWaySearchFilterAndSelect() {
         bomToDel().selectOneWay().pickDepartureDate(departure()).clickSearch();
@@ -47,6 +56,7 @@ public class FlightE2ETest extends BaseTest {
         Assert.assertTrue(results.isFareModalDisplayed(), "fare pop-up opens after Book");
     }
 
+    @Severity(SeverityLevel.CRITICAL)
     @Test(description = "TC_E2E_02: round trip - two result lists and one combined total")
     public void tcE2E02_roundTripCombinedFare() {
         bomToDel().selectRoundTrip().pickDepartureDate(departure()).pickReturnDate(returnDate()).clickSearch();
@@ -65,6 +75,7 @@ public class FlightE2ETest extends BaseTest {
         Assert.assertEquals(results.bookNowTotal(), expectedTotal, "combined total = onward + return fare");
     }
 
+    @Severity(SeverityLevel.NORMAL)
     @Test(description = "TC_E2E_03: 2 adults, 1 child, 1 infant, Business class")
     public void tcE2E03_passengersAndCabin() {
         FlightSearchPage page = bomToDel().selectOneWay().pickDepartureDate(departure()).openPassengerSelector();
@@ -86,6 +97,7 @@ public class FlightE2ETest extends BaseTest {
         Assert.assertEquals(results.urlParam("class"), "Business");
     }
 
+    @Severity(SeverityLevel.NORMAL)
     @Test(description = "TC_E2E_04: change date from the results date strip")
     public void tcE2E04_changeDateFromStrip() {
         bomToDel().selectOneWay().pickDepartureDate(departure()).clickSearch();
@@ -106,6 +118,7 @@ public class FlightE2ETest extends BaseTest {
         Assert.assertEquals(results.urlParam("depart_date"), previous.format(URL_DATE), "URL date after going back");
     }
 
+    @Severity(SeverityLevel.NORMAL)
     @Test(description = "TC_E2E_05: airline + stops filter, sort by price, clear filters")
     public void tcE2E05_filtersAndSort() {
         bomToDel().selectOneWay().pickDepartureDate(departure()).clickSearch();

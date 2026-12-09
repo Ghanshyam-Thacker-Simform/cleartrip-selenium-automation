@@ -4,6 +4,11 @@ import com.cleartrip.base.BaseTest;
 import com.cleartrip.pages.BusResultsPage;
 import com.cleartrip.pages.BusSearchPage;
 import com.cleartrip.utils.DateUtils;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Severity;
+import io.qameta.allure.SeverityLevel;
+import io.qameta.allure.Story;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
@@ -12,6 +17,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+@Epic("Cleartrip web")
+@Feature("Buses")
+@Story("End-to-end journeys")
 public class BusE2ETest extends BaseTest {
 
     private BusResultsPage searchMumbaiToPune(LocalDate date) {
@@ -19,6 +27,7 @@ public class BusE2ETest extends BaseTest {
         return new BusResultsPage(driver).waitForResults();
     }
 
+    @Severity(SeverityLevel.NORMAL)
     @Test(description = "TC_E2E_08: Mumbai -> Pune, AC + Sleeper, Cheapest, Select seat")
     public void tcE2E08_searchFilterSortAndSelectSeat() {
         LocalDate date = DateUtils.daysFromToday(7);
@@ -45,6 +54,7 @@ public class BusE2ETest extends BaseTest {
                 "first bus shows seat availability: " + results.firstBusSeatsLabel());
     }
 
+    @Severity(SeverityLevel.NORMAL)
     @Test(description = "TC_E2E_09: departure-time filter and date tab")
     public void tcE2E09_departureWindowAndDateTab() {
         LocalDate date = DateUtils.daysFromToday(7);

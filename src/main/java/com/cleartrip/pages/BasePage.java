@@ -1,6 +1,7 @@
 package com.cleartrip.pages;
 
 import com.cleartrip.config.Config;
+import io.qameta.allure.Step;
 import org.openqa.selenium.*;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
@@ -85,6 +86,7 @@ public abstract class BasePage {
     protected String text(By by) { return visible(by).getText().trim(); }
 
     /** Closes whichever login pop-up the current page shows (flights: closeIcon, hotels: OTP modal). */
+    @Step("Close login pop-ups if shown")
     public void dismissPopups() {
         if (isPresent(FLIGHT_POPUP_CLOSE, 2)) {
             all(FLIGHT_POPUP_CLOSE).forEach(c -> { try { c.click(); } catch (RuntimeException ignored) { } });
