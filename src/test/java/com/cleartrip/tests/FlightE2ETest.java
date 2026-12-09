@@ -8,6 +8,7 @@ import com.cleartrip.pages.FlightSearchPage.PassengerType;
 import com.cleartrip.utils.DateUtils;
 import org.openqa.selenium.WebElement;
 import org.testng.Assert;
+import org.testng.SkipException;
 import org.testng.annotations.Test;
 
 import java.time.LocalDate;
@@ -89,6 +90,10 @@ public class FlightE2ETest extends BaseTest {
     public void tcE2E04_changeDateFromStrip() {
         bomToDel().selectOneWay().pickDepartureDate(departure()).clickSearch();
         FlightResultsPage results = new FlightResultsPage(driver).waitForResults();
+        if (!results.hasDateStrip()) {
+            throw new SkipException("Cleartrip served a results layout without a date strip (A/B variant); "
+                    + "nothing to test here");
+        }
 
         LocalDate next = departure().plusDays(1);
         Assert.assertTrue(results.clickDate(next), "next day present in date strip: " + results.dateStripTexts());

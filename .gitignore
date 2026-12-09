@@ -7,3 +7,5 @@ screenshots/
 *.log
 result.txt
 __pycache__/
+test-results-*/
+test-results-*.zip

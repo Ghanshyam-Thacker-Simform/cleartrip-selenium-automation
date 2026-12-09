@@ -18,8 +18,10 @@ public final class ScreenshotUtils {
         try {
             Files.createDirectories(DIR);
             byte[] png = ((TakesScreenshot) driver).getScreenshotAs(OutputType.BYTES);
-            Path out = DIR.resolve(name.replaceAll("[^A-Za-z0-9_.-]", "_") + ".png");
-            return Files.write(out, png);
+            String base = name.replaceAll("[^A-Za-z0-9_.-]", "_");
+            // Page HTML alongside the screenshot: lets you inspect A/B layouts that only show up on CI runners.
+            Files.writeString(DIR.resolve(base + ".html"), driver.getPageSource());
+            return Files.write(DIR.resolve(base + ".png"), png);
         } catch (IOException | RuntimeException e) {
             System.err.println("Screenshot failed: " + e.getMessage());
             return null;

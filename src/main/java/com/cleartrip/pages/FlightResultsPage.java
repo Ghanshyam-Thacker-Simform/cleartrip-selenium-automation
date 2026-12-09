@@ -106,6 +106,20 @@ public class FlightResultsPage extends BasePage {
     }
 
     /**
+     * A third layout (seen on GitHub-hosted runners) is a plain table with no date strip at all. Waits briefly
+     * for any "Wed, 13 Jan" label to appear.
+     */
+    public boolean hasDateStrip() {
+        try {
+            new org.openqa.selenium.support.ui.WebDriverWait(driver, java.time.Duration.ofSeconds(10))
+                    .until(d -> !dateStripTexts().isEmpty());
+            return true;
+        } catch (org.openqa.selenium.TimeoutException e) {
+            return false;
+        }
+    }
+
+    /**
      * Clicks the date cell labelled like "Wed, 13 Jan"; false if it is not in the strip. The strip re-renders
      * (briefly empty) after every click, so poll and retry on stale/intercepted elements.
      */
