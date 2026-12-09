@@ -160,12 +160,19 @@ jobs:
           cache: maven
       # Chrome is preinstalled on ubuntu-latest; Selenium Manager fetches the matching driver.
       - name: Run tests
-        run: >
-          mvn -B -ntp test
-          -Dheadless=true
-          -Dbrowser=${{ inputs.browser || 'chrome' }}
-          -Dsuite=${{ inputs.suite || 'testng.xml' }}
-          ${{ vars.BASE_URL && format('-DbaseUrl={0}', vars.BASE_URL) || '' }}
+        run: |
+          set -o pipefail
+          mvn -B -ntp test \
+            -Dheadless=true \
+            -Dbrowser=${{ inputs.browser || 'chrome' }} \
+            -Dsuite=${{ inputs.suite || 'testng.xml' }} \
+            ${{ vars.BASE_URL && format('-DbaseUrl={0}', vars.BASE_URL) || '' }} 2>&1 | tee mvn.log
+      # If the build dies before any test runs there is no per-test report: show Maven's own error lines instead.
+      - name: Explain a build failure
+        if: ${{ failure() && hashFiles('target/surefire-reports/testng-results.xml') == '' }}
+        run: |
+          errs=$(grep -E '^\[(ERROR|FATAL)\]|Exception|crash|terminated' mvn.log | grep -v 'Help 1\|re-run Maven\|For more information\|^\[ERROR\] *$' | head -12 | sed 's/%/%25/g' | paste -sd '|' | sed 's/|/%0A/g')
+          echo "::error title=Build failed before any test ran::${errs:-see the Run tests step log}"
       - name: Test summary
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/test_summary.py target/surefire-reports/testng-results.xml
