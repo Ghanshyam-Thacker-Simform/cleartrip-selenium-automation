@@ -1,0 +1,1 @@
+{"id":"babea2092103bb88f317b9f1d89173b1.d41d8cd98f00b204e9800998ecf8427e","fullName":"com.cleartrip.testCases.validationTests.BusValidationTest.tcCrit10_sameOrBlankLocations","name":"TC_CRIT_10: same or blank source/destination does not search","status":"passed","testResultsByEnv":{"default":"7867e91a0b4fd8b5eba616c140bcd617"}}

@@ -1,0 +1,1 @@
+{"id":"79e5508cf541765a24df9fec02d3a301.d41d8cd98f00b204e9800998ecf8427e","fullName":"com.cleartrip.testCases.validationTests.FlightValidationTest.tcCrit02_returnBeforeDeparture","name":"TC_CRIT_02: return date before departure is not selectable","status":"passed","testResultsByEnv":{"default":"32169ffb4c916f6297c53dc2e337d22a"}}

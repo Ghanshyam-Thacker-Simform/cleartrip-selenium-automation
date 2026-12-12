@@ -1,0 +1,1 @@
+[{"name":"Base.URL","values":["https://www.cleartrip.com"]},{"name":"Browser","values":["chrome"]},{"name":"Headless","values":["true"]},{"name":"Selenium","values":["4.54.0"]},{"name":"Java","values":["17.0.21.1"]},{"name":"OS","values":["Linux 7.0.0-1020-azure"]},{"name":"Runner","values":["GitHub Actions (Linux)"]}]

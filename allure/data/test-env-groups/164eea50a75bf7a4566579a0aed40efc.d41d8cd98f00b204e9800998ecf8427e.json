@@ -1,0 +1,1 @@
+{"id":"164eea50a75bf7a4566579a0aed40efc.d41d8cd98f00b204e9800998ecf8427e","fullName":"com.cleartrip.testCases.validationTests.FlightValidationTest.tcCrit04_emptyRoute","name":"TC_CRIT_04: empty route does not produce flight results","status":"passed","testResultsByEnv":{"default":"51320f50e2b7b2ee72224a3556539f95"}}

@@ -1,0 +1,1 @@
+{"id":"1a88f3aca3f7c89cfc3a1b31b6714436.d41d8cd98f00b204e9800998ecf8427e","fullName":"com.cleartrip.testCases.validationTests.FlightValidationTest.tcCrit07_invalidAirportText","name":"TC_CRIT_07: gibberish airport text yields no suggestions","status":"passed","testResultsByEnv":{"default":"0267eea6950b424f2570c2bb447dbf87"}}
