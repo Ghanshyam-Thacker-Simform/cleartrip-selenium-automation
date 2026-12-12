@@ -19,8 +19,9 @@ mvn allure:report              # static report in target/site/allure-maven-plugi
 Needs JDK 17+ and Maven. Selenium Manager downloads the matching driver. If a stale `chromedriver` on your PATH
 refuses the session, `DriverFactory` retries once with `--skip-driver-in-path` so Selenium Manager's driver is used.
 
-Config precedence: `-Dkey=value` > env var (`DEPARTURE_OFFSET_DAYS`) > `config.properties`.
-Travel dates are relative to today (`departureOffsetDays`, `returnOffsetDays`).
+Config precedence: `-Dkey=value` > env var (`BASE_URL`, `HEADLESS`, ...) > `config.properties`.
+Test inputs (cities, airport codes, day offsets) live in `src/test/resources/testData/testData.json`;
+travel dates are counted from today, so they never go stale.
 
 ## CI pipeline (`.github/workflows/ci.yml`)
 Runs on push to `main`, pull requests, weekdays 02:00 UTC and manually (browser/suite inputs).
@@ -45,9 +46,25 @@ Gitleaks and Trivy run from Docker images pinned by digest. Scanner results are 
 Pages is served from the `gh-pages` branch (Settings → Pages → Deploy from a branch → `gh-pages` / root).
 
 ## Layout
-- `src/main/.../pages` page objects (the only place with locators, `@Step` annotated)
-- `src/main/.../driver`, `config`, `utils` driver factory, settings, dates/prices/screenshots
-- `src/test/.../tests` the 7 test classes · `listeners/TestListener` failure evidence + Allure environment
-- `allurerc.yml` Allure 3 report config · `.github/scripts` summaries and dashboard generators
+```
+src/main/java/com/cleartrip/
+  pageObjectModel/
+    basePage/        BasePage: waits, clicks, pop-ups, URL params
+    commonPages/     HeaderNav
+    flightPages/     FlightSearchPage, FlightResultsPage
+    hotelPages/      HotelSearchPage, HotelResultsPage
+    busPages/        BusSearchPage, BusResultsPage
+  sharedUtilities/   Config, DriverFactory, ScreenshotUtils
+  testHelpers/       DateHelper, PriceHelper
+src/test/java/com/cleartrip/
+  testCases/
+    endToEndTests/   Flight, Hotel, Bus and Navigation E2E tests
+    validationTests/ Flight, Hotel and Bus negative cases
+  testFixtures/      BaseTest (browser per test)
+  testHooks/         TestListener (failure evidence, Allure environment)
+  testData/          TestData (loads testData.json)
+src/test/resources/  testng.xml, testData/testData.json
+automationScripts/   CI summaries, security dashboard, manual test case generators
+```
 
 Surefire is pinned to 3.5.x: 3.6+ runs TestNG on the JUnit Platform and no longer reads `testng.xml` suites.

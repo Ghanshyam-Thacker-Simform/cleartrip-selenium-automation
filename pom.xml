@@ -16,13 +16,11 @@
     <testng.version>7.12.0</testng.version>
     <allure.version>3.2.0</allure.version>
     <aspectj.version>1.9.27</aspectj.version>
-    <!-- Overridable from CLI / CI: -Dsuite=testng-smoke.xml -->
     <suite>testng.xml</suite>
   </properties>
 
   <dependencyManagement>
     <dependencies>
-      <!-- Keeps every io.qameta.allure module on the same version -->
       <dependency>
         <groupId>io.qameta.allure</groupId>
         <artifactId>allure-bom</artifactId>
@@ -34,7 +32,6 @@
   </dependencyManagement>
 
   <dependencies>
-    <!-- Drivers are resolved by the built-in Selenium Manager (see DriverFactory) -->
     <dependency>
       <groupId>org.seleniumhq.selenium</groupId>
       <artifactId>selenium-java</artifactId>
@@ -45,17 +42,20 @@
       <artifactId>testng</artifactId>
       <version>${testng.version}</version>
     </dependency>
-    <!-- Allure: TestNG adapter (results) + @Step on page objects, so compile scope -->
     <dependency>
       <groupId>io.qameta.allure</groupId>
       <artifactId>allure-testng</artifactId>
     </dependency>
-    <!-- Weaves @Step/@Attachment at runtime; loaded as a -javaagent by Surefire below -->
     <dependency>
       <groupId>org.aspectj</groupId>
       <artifactId>aspectjweaver</artifactId>
       <version>${aspectj.version}</version>
       <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>2.23.0</version>
     </dependency>
     <dependency>
       <groupId>org.slf4j</groupId>
@@ -71,30 +71,26 @@
         <artifactId>maven-compiler-plugin</artifactId>
         <version>3.16.0</version>
         <configuration>
-          <!-- Keeps parameter names so @Step("... {city}") can print argument values -->
           <parameters>true</parameters>
         </configuration>
       </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
-        <!-- Stay on 3.5.x: 3.6+ runs TestNG on the JUnit Platform and no longer reads testng.xml suites -->
+        <!-- 3.6+ runs TestNG on the JUnit Platform and ignores testng.xml -->
         <version>3.5.6</version>
         <configuration>
           <suiteXmlFiles>
             <suiteXmlFile>src/test/resources/${suite}</suiteXmlFile>
           </suiteXmlFiles>
           <argLine>-javaagent:"${settings.localRepository}/org/aspectj/aspectjweaver/${aspectj.version}/aspectjweaver-${aspectj.version}.jar"</argLine>
-          <!-- Forward CLI -D overrides into the forked test JVM -->
           <systemPropertyVariables>
             <browser>${browser}</browser>
             <headless>${headless}</headless>
             <baseUrl>${baseUrl}</baseUrl>
           </systemPropertyVariables>
-          <testFailureIgnore>false</testFailureIgnore>
         </configuration>
       </plugin>
-      <!-- mvn allure:serve (open locally) / mvn allure:report (static site). Uses Allure 3 + its own Node runtime. -->
       <plugin>
         <groupId>io.qameta.allure</groupId>
         <artifactId>allure-maven</artifactId>

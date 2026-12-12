@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Agents for SDETs — 2027 Shortlist</title>
+<style>
+  :root{--bg:#f7f7f5;--card:#fff;--ink:#1f2328;--mute:#5d6470;--line:#e3e3df;--core:#1a7f37;--high:#0969da;--sit:#9a6700;--warn:#cf222e}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  main{max-width:1080px;margin:0 auto;padding:40px 24px 64px}
+  h1{font-size:28px;margin:0 0 4px}
+  h2{font-size:19px;margin:40px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  .sub{color:var(--mute);margin:0 0 24px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+  th{background:#efefeb;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+  tr:last-child td{border-bottom:0}
+  td:first-child{font-weight:600}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;color:#fff}
+  .core{background:var(--core)}.high{background:var(--high)}.sit{background:var(--sit)}
+  .warn{border-left:4px solid var(--warn);background:#fff;padding:12px 16px;border-radius:0 8px 8px 0}
+  ul{padding-left:20px}
+  footer{margin-top:40px;color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <h1>AI Agents for SDETs — 2027 Shortlist</h1>
+  <p class="sub">Agents that write, run, fix and triage tests. Only the ones relevant to QA automation work.</p>
+
+  <h2>1. Coding agents (author and maintain test code)</h2>
+  <table>
+    <thead><tr><th>Agent</th><th>Tier</th><th>SDET use</th></tr></thead>
+    <tbody>
+      <tr><td>Claude Code</td><td><span class="tag core">CORE</span></td><td>Terminal agent: writes page objects and tests, runs the Maven/TestNG suite, reads failures and fixes them. Connects to MCP servers, supports custom subagents, hooks and CI (GitHub Actions).</td></tr>
+      <tr><td>GitHub Copilot coding agent</td><td><span class="tag core">CORE</span></td><td>Assign an issue such as "add tests for X", get a PR back. Good for backlog test debt.</td></tr>
+      <tr><td>Cursor (agent mode)</td><td><span class="tag high">HIGH</span></td><td>IDE-first agent for writing and refactoring test code interactively.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2. Test-specific agents</h2>
+  <table>
+    <thead><tr><th>Agent</th><th>Tier</th><th>SDET use</th></tr></thead>
+    <tbody>
+      <tr><td>Playwright Test Agents (planner / generator / healer)</td><td><span class="tag core">CORE</span></td><td>Explores the app, writes the test plan, generates specs and repairs broken locators. Open source.</td></tr>
+      <tr><td>LambdaTest KaneAI</td><td><span class="tag high">HIGH</span></td><td>Write tests in plain English, export them to Selenium or Playwright code.</td></tr>
+      <tr><td>BrowserStack AI agents</td><td><span class="tag high">HIGH</span></td><td>Test case generation, self-healing, failure analysis on a real-device cloud.</td></tr>
+      <tr><td>Applitools Autonomous</td><td><span class="tag sit">SITUATIONAL</span></td><td>Visual AI testing; finds UI regressions that functional asserts miss.</td></tr>
+      <tr><td>mabl / Testim / Functionize</td><td><span class="tag sit">SITUATIONAL</span></td><td>Low-code agentic platforms. Good for manual-heavy teams; less useful if you already own a code framework.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3. Custom subagents to build (underrated, high return)</h2>
+  <table>
+    <thead><tr><th>Subagent</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>Flaky-test triager</td><td>Reads CI logs, Allure results and failure screenshots or HTML, then labels each failure as an app bug, test bug or environment issue.</td></tr>
+      <tr><td>Locator healer</td><td>When a locator breaks, opens the page (Playwright MCP), finds a stable replacement and opens a PR.</td></tr>
+      <tr><td>Test-case generator</td><td>Reads Jira or Zoho acceptance criteria and writes TestNG tests with data providers.</td></tr>
+      <tr><td>Test code reviewer</td><td>Flags hard waits, <code>Thread.sleep</code>, brittle XPaths and missing asserts in PRs.</td></tr>
+      <tr><td>Bug reporter</td><td>Turns a failed run into a Jira or Zoho issue with steps, logs and screenshots attached.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>4. Guardrails</h2>
+  <div class="warn">
+    <ul>
+      <li>Review agent-written tests like any PR: check that they assert something real, not just that they pass.</li>
+      <li>Never let a self-healing agent change asserts automatically; it should change locators only.</li>
+      <li>Run agents against test environments only, with least-privilege tokens.</li>
+    </ul>
+  </div>
+
+  <footer>Based on the agent ecosystem as of late 2026; projected for 2027. Verify product names and features before rollout.</footer>
+</main>
+</body>
+</html>

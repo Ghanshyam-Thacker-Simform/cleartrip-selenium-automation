@@ -2,25 +2,25 @@
 <suite name="Cleartrip E2E" verbose="1">
   <test name="Flights">
     <classes>
-      <class name="com.cleartrip.tests.FlightE2ETest"/>
-      <class name="com.cleartrip.tests.FlightValidationTest"/>
+      <class name="com.cleartrip.testCases.endToEndTests.FlightE2ETest"/>
+      <class name="com.cleartrip.testCases.validationTests.FlightValidationTest"/>
     </classes>
   </test>
   <test name="Hotels">
     <classes>
-      <class name="com.cleartrip.tests.HotelE2ETest"/>
-      <class name="com.cleartrip.tests.HotelValidationTest"/>
+      <class name="com.cleartrip.testCases.endToEndTests.HotelE2ETest"/>
+      <class name="com.cleartrip.testCases.validationTests.HotelValidationTest"/>
     </classes>
   </test>
   <test name="Buses">
     <classes>
-      <class name="com.cleartrip.tests.BusE2ETest"/>
-      <class name="com.cleartrip.tests.BusValidationTest"/>
+      <class name="com.cleartrip.testCases.endToEndTests.BusE2ETest"/>
+      <class name="com.cleartrip.testCases.validationTests.BusValidationTest"/>
     </classes>
   </test>
   <test name="Navigation">
     <classes>
-      <class name="com.cleartrip.tests.NavigationE2ETest"/>
+      <class name="com.cleartrip.testCases.endToEndTests.NavigationE2ETest"/>
     </classes>
   </test>
 </suite>

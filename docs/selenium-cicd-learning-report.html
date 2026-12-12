@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Selenium + CI/CD: Learning Report & Interview Guide</title>
+<style>
+:root{--bg:#0b1020;--panel:#121a33;--panel2:#18223f;--ink:#e6ebff;--muted:#9aa6c9;--line:#26325a;--acc:#4f8cff;--acc2:#22c3a6;--warn:#ffb547;--bad:#ff6b6b;--good:#3ddc84;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:var(--acc)}
+.layout{display:grid;grid-template-columns:250px 1fr;max-width:1280px;margin:0 auto}
+nav.toc{position:sticky;top:0;height:100vh;overflow:auto;padding:28px 18px;border-right:1px solid var(--line)}
+nav.toc h4{margin:0 0 12px;color:var(--muted);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+nav.toc a{display:block;padding:6px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px}
+nav.toc a:hover,nav.toc a.active{background:var(--panel2);color:var(--acc)}
+main{padding:0 40px 80px;min-width:0}
+@media(max-width:900px){.layout{grid-template-columns:1fr}nav.toc{display:none}main{padding:0 16px 60px}}
+.hero{padding:64px 0 40px;position:relative;overflow:hidden}
+.hero h1{font-size:clamp(30px,4.4vw,50px);line-height:1.1;margin:0 0 14px;background:linear-gradient(90deg,#7fb0ff,#22c3a6,#ffb547,#7fb0ff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:grad 8s linear infinite}
+@keyframes grad{to{background-position:300% 0}}
+.hero p{color:var(--muted);max-width:760px;font-size:18px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.pill{font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted)}
+section{padding:36px 0;border-top:1px solid var(--line)}
+h2{font-size:28px;margin:0 0 6px}
+h2 .num{color:var(--acc);font-family:var(--mono);font-size:18px;margin-right:8px}
+h3{font-size:19px;margin:28px 0 8px}
+.lead{color:var(--muted);margin-top:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:14px 0}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.tip{border-left:4px solid var(--acc2);background:rgba(34,195,166,.08);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.warn{border-left:4px solid var(--warn);background:rgba(255,181,71,.08);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.say{border-left:4px solid var(--acc);background:rgba(79,140,255,.08);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.say b:first-child{color:var(--acc)}
+pre{position:relative;background:#070b17;border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto;font:13.5px/1.55 var(--mono);color:#d4dcff;margin:12px 0}
+code{font-family:var(--mono);font-size:.92em}
+p code,li code,td code{background:var(--panel2);padding:1px 6px;border-radius:6px}
+.k{color:#c792ea}.s{color:#c3e88d}.c{color:#6b7a99;font-style:italic}.t{color:#82aaff}.n{color:#f78c6c}
+.copy{position:absolute;top:8px;right:8px;font:12px var(--mono);background:var(--panel2);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:3px 8px;cursor:pointer}
+.copy:hover{color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.06em}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px}
+.hi{background:rgba(61,220,132,.15);color:var(--good)}.md{background:rgba(255,181,71,.15);color:var(--warn)}.lo{background:rgba(154,166,201,.15);color:var(--muted)}
+.mainstream{background:rgba(61,220,132,.15);color:var(--good)}.growing{background:rgba(79,140,255,.18);color:#8db4ff}.watch{background:rgba(255,181,71,.15);color:var(--warn)}
+.tabs{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.tabs button{background:var(--panel);color:var(--muted);border:1px solid var(--line);border-radius:8px 8px 0 0;padding:7px 14px;cursor:pointer;font-weight:600}
+.tabs button.on{color:var(--ink);background:var(--panel2);border-bottom-color:var(--panel2)}
+.tabpanel{display:none}.tabpanel.on{display:block}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:8px 16px;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.reveal{opacity:0;transform:translateY(18px);transition:.6s ease}
+.reveal.in{opacity:1;transform:none}
+
+/* Architecture animation */
+.arch{display:flex;align-items:center;gap:0;justify-content:space-between;flex-wrap:nowrap;overflow-x:auto;padding:10px 0}
+.node{min-width:128px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center;font-size:13px;flex-shrink:0}
+.node b{display:block;font-size:14px;color:var(--ink)}
+.node span{color:var(--muted)}
+.wire{flex:1;min-width:40px;height:2px;background:var(--line);position:relative;margin:0 4px}
+.wire::after{content:"";position:absolute;top:-4px;left:0;width:10px;height:10px;border-radius:50%;background:var(--acc2);box-shadow:0 0 12px var(--acc2);animation:pkt 2.4s linear infinite}
+.wire.d2::after{animation-delay:.6s}.wire.d3::after{animation-delay:1.2s}
+@keyframes pkt{0%{left:0;opacity:0}10%{opacity:1}90%{opacity:1}100%{left:calc(100% - 10px);opacity:0}}
+
+/* Pipeline animation */
+.pipe{display:flex;gap:10px;align-items:stretch;overflow-x:auto;padding:8px 0}
+.stage{flex:1;min-width:120px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;position:relative;animation:lit 10s infinite}
+.stage b{display:block;font-size:14px}
+.stage:nth-child(1){animation-delay:0s}.stage:nth-child(2){animation-delay:1.5s}.stage:nth-child(3){animation-delay:3s}.stage:nth-child(4){animation-delay:4.5s}.stage:nth-child(5){animation-delay:6s}.stage:nth-child(6){animation-delay:7.5s}
+@keyframes lit{0%,100%{border-color:var(--line);box-shadow:none}5%,15%{border-color:var(--acc2);box-shadow:0 0 18px rgba(34,195,166,.35)}}
+.lanes{display:grid;gap:4px;margin-top:8px}
+.lane{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.lane i{display:block;height:100%;width:0;background:var(--acc);animation:fill 10s infinite;animation-delay:4.5s}
+.lane:nth-child(2) i{animation-duration:10s;background:#8b7bff}.lane:nth-child(3) i{background:var(--acc2)}.lane:nth-child(4) i{background:var(--warn)}
+@keyframes fill{0%{width:0}12%{width:100%}100%{width:100%}}
+
+/* Race */
+.race-row{display:grid;grid-template-columns:140px 1fr 70px;gap:10px;align-items:center;margin:6px 0;font-size:13px}
+.track{height:18px;background:var(--panel2);border-radius:9px;overflow:hidden;position:relative;display:flex}
+.track .ovh{background:repeating-linear-gradient(45deg,#3a4670,#3a4670 4px,#2b355a 4px,#2b355a 8px);height:100%;width:0}
+.track .run{background:var(--acc);height:100%;width:0}
+.mono{font-family:var(--mono)}
+
+/* Balancer */
+.shardrow{display:grid;grid-template-columns:70px 1fr 64px;gap:8px;align-items:center;margin:5px 0;font-size:12.5px}
+.sbar{display:flex;height:22px;background:var(--panel2);border-radius:6px;overflow:hidden}
+.seg{height:100%;border-right:2px solid var(--panel);transition:width .6s ease;position:relative;font-size:10.5px;color:#0b1020;font-weight:700;overflow:hidden;white-space:nowrap;padding-left:3px;line-height:22px}
+.makespan{font-family:var(--mono);font-weight:700}
+.ctrl{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.ctrl label{font-size:14px;color:var(--muted)}
+input[type=range]{accent-color:var(--acc);width:180px;vertical-align:middle}
+.chart{display:flex;align-items:flex-end;gap:6px;height:160px;padding:10px 0;border-bottom:1px solid var(--line)}
+.chart div{flex:1;background:var(--acc);border-radius:4px 4px 0 0;position:relative;transition:height .4s ease}
+.chart div.sel{background:var(--acc2)}
+.chart div span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:10.5px;color:var(--muted);font-family:var(--mono)}
+.xlab{display:flex;gap:6px}.xlab span{flex:1;text-align:center;font-size:11px;color:var(--muted);font-family:var(--mono)}
+.stat{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+.stat div{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:150px}
+.stat b{display:block;font-size:22px;font-family:var(--mono)}
+.stat small{color:var(--muted)}
+
+/* Grid diagram */
+.gridd{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;font-size:13px}
+.gridd .node{min-width:0}
+.pulse{animation:pulse 2.5s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(79,140,255,.15);border-color:var(--acc)}}
+
+/* Flashcards */
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:0 18px;transition:background .2s}
+details[open]{background:var(--panel2)}
+summary{cursor:pointer;padding:14px 0;font-weight:650;list-style:none}
+summary::before{content:"Q";display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:6px;background:var(--acc);color:#fff;font-size:12px;margin-right:10px}
+details>div{padding:0 0 14px;color:#cdd5f3}
+
+/* Roadmap */
+.road{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;counter-reset:w}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;position:relative;font-size:14px}
+.step::before{counter-increment:w;content:"Week " counter(w);display:block;font:700 11px var(--mono);color:var(--acc2);letter-spacing:.1em;margin-bottom:4px}
+.check{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed var(--line)}
+.check input{margin-top:6px;accent-color:var(--acc2);transform:scale(1.2)}
+.progress{height:8px;background:var(--panel2);border-radius:4px;overflow:hidden;margin:8px 0 14px}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0;transition:width .4s}
+footer{color:var(--muted);font-size:13px;padding-top:30px;border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <h4>Contents</h4>
+  <a href="#roadmap">0 · Roadmap</a>
+  <a href="#core">1 · Selenium core</a>
+  <a href="#waits">2 · Waits & sync</a>
+  <a href="#design">3 · Framework design</a>
+  <a href="#cicd">4 · CI/CD pipelines</a>
+  <a href="#grid">5 · Selenium Grid 4</a>
+  <a href="#speed">6 · Runtime optimization</a>
+  <a href="#balance">7 · Sharding lab</a>
+  <a href="#flaky">8 · Flaky tests</a>
+  <a href="#future">9 · Emerging in 2027</a>
+  <a href="#interview">10 · Interview Q&A</a>
+  <a href="#checklist">11 · Checklist</a>
+</nav>
+<main>
+
+<header class="hero">
+  <h1>Selenium + CI/CD<br>Learning Report & Interview Guide</h1>
+  <p>A practical path from WebDriver basics to fast, sharded pipelines. Every runtime trick here is one teams actually use and interviewers actually ask about. Code is Java + TestNG + Maven + GitHub Actions, the same stack as this repo.</p>
+  <div class="pills"><span class="pill">Selenium 4</span><span class="pill">TestNG</span><span class="pill">GitHub Actions</span><span class="pill">Jenkins</span><span class="pill">Grid 4 + Docker</span><span class="pill">Sharding</span><span class="pill">WebDriver BiDi</span></div>
+</header>
+
+<!-- 0 -->
+<section id="roadmap" class="reveal">
+  <h2><span class="num">00</span>Learning roadmap</h2>
+  <p class="lead">Six weeks at roughly an hour a day. Each week ends with something you can show in an interview.</p>
+  <div class="road">
+    <div class="step"><b>WebDriver fundamentals</b><br>Locators, actions, frames, windows, alerts, JS executor.</div>
+    <div class="step"><b>Synchronization</b><br>Explicit and fluent waits. Delete every <code>Thread.sleep</code>.</div>
+    <div class="step"><b>Framework</b><br>Page Objects, ThreadLocal driver, config, data providers, reports.</div>
+    <div class="step"><b>CI/CD</b><br>Headless runs in GitHub Actions or Jenkins, artifacts, screenshots on failure.</div>
+    <div class="step"><b>Scale</b><br>Parallel TestNG, Grid 4 in Docker, matrix sharding.</div>
+    <div class="step"><b>Optimize & modernize</b><br>Timing-based shards, API setup, BiDi, test selection.</div>
+  </div>
+</section>
+
+<!-- 1 -->
+<section id="core" class="reveal">
+  <h2><span class="num">01</span>Selenium core: how a command travels</h2>
+  <p class="lead">Every <code>driver.findElement()</code> becomes an HTTP request defined by the W3C WebDriver standard. Knowing this path explains most "why is it slow / flaky" questions.</p>
+  <div class="card">
+    <div class="arch">
+      <div class="node"><b>Test code</b><span>Java / TestNG</span></div>
+      <div class="wire"></div>
+      <div class="node"><b>Language binding</b><span>selenium-java</span></div>
+      <div class="wire d2"></div>
+      <div class="node"><b>Driver / Grid</b><span>chromedriver, geckodriver</span></div>
+      <div class="wire d3"></div>
+      <div class="node"><b>Browser</b><span>Chrome, Firefox, Edge, Safari</span></div>
+    </div>
+    <p style="margin:10px 0 0;color:var(--muted);font-size:14px">Classic WebDriver: one JSON request per command, one response, so every call is a network round trip. <b style="color:var(--acc2)">WebDriver BiDi</b> adds a WebSocket so the browser can push events (console logs, network traffic, DOM changes) back to your test.</p>
+  </div>
+
+  <h3>Selenium 4 features worth knowing</h3>
+  <div class="grid g3">
+    <div class="card"><b>Selenium Manager</b><br><span style="color:var(--muted)">Built in since 4.6. Finds or downloads the matching driver (and browser) for you, so WebDriverManager is no longer needed.</span></div>
+    <div class="card"><b>Relative locators</b><br><span style="color:var(--muted)"><code>above</code>, <code>below</code>, <code>toLeftOf</code>, <code>toRightOf</code>, <code>near</code>.</span></div>
+    <div class="card"><b>New window / tab</b><br><span style="color:var(--muted)"><code>switchTo().newWindow(WindowType.TAB)</code></span></div>
+    <div class="card"><b>Element screenshots</b><br><span style="color:var(--muted)"><code>element.getScreenshotAs(OutputType.FILE)</code></span></div>
+    <div class="card"><b>CDP & BiDi</b><br><span style="color:var(--muted)">Network interception, console logs, auth. CDP is Chromium-only; BiDi is the cross-browser standard.</span></div>
+    <div class="card"><b>Grid 4</b><br><span style="color:var(--muted)">Rewritten as separate components, Docker and Kubernetes native, with OpenTelemetry tracing.</span></div>
+  </div>
+<pre><code><span class="c">// Relative locator: the input field below the "Email" label</span>
+WebElement pwd = driver.findElement(
+    RelativeLocator.<span class="t">with</span>(By.tagName(<span class="s">"input"</span>)).below(By.id(<span class="s">"email"</span>)));
+
+<span class="c">// Locator priority to explain in interviews:</span>
+<span class="c">// id / data-testid  &gt;  name  &gt;  CSS  &gt;  relative XPath  &gt;  absolute XPath (never)</span></code></pre>
+</section>
+
+<!-- 2 -->
+<section id="waits" class="reveal">
+  <h2><span class="num">02</span>Waits & synchronization</h2>
+  <p class="lead">Most flakiness and most wasted runtime come from waiting badly. A fixed sleep is always too long or too short.</p>
+  <table>
+    <tr><th>Wait</th><th>Scope</th><th>Use it?</th></tr>
+    <tr><td><code>Thread.sleep(5000)</code></td><td>Always waits the full time</td><td><span class="tag lo">Never</span> Slow and still flaky</td></tr>
+    <tr><td>Implicit wait</td><td>Global, applies to <code>findElement</code> only</td><td><span class="tag md">Avoid</span> Hides problems, slows negative checks</td></tr>
+    <tr><td>Explicit (<code>WebDriverWait</code>)</td><td>One condition, one element</td><td><span class="tag hi">Default</span></td></tr>
+    <tr><td>Fluent wait</td><td>Explicit wait with custom polling and ignored exceptions</td><td><span class="tag hi">For tricky UIs</span></td></tr>
+  </table>
+<pre><code>WebDriverWait wait = <span class="k">new</span> WebDriverWait(driver, Duration.ofSeconds(<span class="n">10</span>));
+WebElement search = wait.until(ExpectedConditions.elementToBeClickable(By.id(<span class="s">"search"</span>)));
+
+Wait&lt;WebDriver&gt; fluent = <span class="k">new</span> FluentWait&lt;&gt;(driver)
+    .withTimeout(Duration.ofSeconds(<span class="n">15</span>))
+    .pollingEvery(Duration.ofMillis(<span class="n">300</span>))
+    .ignoring(NoSuchElementException.<span class="k">class</span>, StaleElementReferenceException.<span class="k">class</span>);
+WebElement price = fluent.until(d -&gt; d.findElement(By.cssSelector(<span class="s">"[data-testid=price]"</span>)));</code></pre>
+  <div class="warn"><b>Classic trap:</b> mixing implicit and explicit waits. The Selenium docs warn that this can cause unpredictable wait times. Set implicit wait to 0 and use explicit waits only.</div>
+</section>
+
+<!-- 3 -->
+<section id="design" class="reveal">
+  <h2><span class="num">03</span>Framework design for parallel runs</h2>
+  <p class="lead">A framework is only parallel-safe if every thread gets its own driver. A <code>static WebDriver</code> is the most common bug interviewers look for.</p>
+<pre><code><span class="k">public final class</span> <span class="t">DriverFactory</span> {
+  <span class="k">private static final</span> ThreadLocal&lt;WebDriver&gt; DRIVER = <span class="k">new</span> ThreadLocal&lt;&gt;();
+
+  <span class="k">public static</span> WebDriver get() { <span class="k">return</span> DRIVER.get(); }
+
+  <span class="k">public static void</span> init() {
+    ChromeOptions o = <span class="k">new</span> ChromeOptions();
+    <span class="k">if</span> (Boolean.getBoolean(<span class="s">"headless"</span>)) o.addArguments(<span class="s">"--headless=new"</span>);
+    o.addArguments(<span class="s">"--window-size=1920,1080"</span>);          <span class="c">// headless default viewport is small</span>
+    o.setPageLoadStrategy(PageLoadStrategy.EAGER);        <span class="c">// don't wait for every image</span>
+    DRIVER.set(<span class="k">new</span> ChromeDriver(o));
+  }
+
+  <span class="k">public static void</span> quit() {
+    WebDriver d = DRIVER.get();
+    <span class="k">if</span> (d != <span class="k">null</span>) { d.quit(); DRIVER.remove(); }   <span class="c">// remove() prevents leaks in thread pools</span>
+  }
+}
+
+<span class="k">public abstract class</span> <span class="t">BaseTest</span> {
+  @BeforeMethod(alwaysRun = <span class="k">true</span>) <span class="k">public void</span> up()   { DriverFactory.init(); }
+  @AfterMethod(alwaysRun = <span class="k">true</span>)  <span class="k">public void</span> down() { DriverFactory.quit(); }
+}</code></pre>
+<pre><code><span class="c">&lt;!-- testng.xml: run classes in parallel on 4 threads --&gt;</span>
+&lt;<span class="t">suite</span> name=<span class="s">"Regression"</span> parallel=<span class="s">"classes"</span> thread-count=<span class="s">"4"</span> data-provider-thread-count=<span class="s">"2"</span>&gt;
+  &lt;<span class="t">listeners</span>&gt;&lt;<span class="t">listener</span> class-name=<span class="s">"com.example.ShardInterceptor"</span>/&gt;&lt;/<span class="t">listeners</span>&gt;
+  &lt;<span class="t">test</span> name=<span class="s">"e2e"</span>&gt;&lt;<span class="t">packages</span>&gt;&lt;<span class="t">package</span> name=<span class="s">"com.example.tests.*"</span>/&gt;&lt;/<span class="t">packages</span>&gt;&lt;/<span class="t">test</span>&gt;
+&lt;/<span class="t">suite</span>&gt;</code></pre>
+  <div class="tip"><b>Page Object Model:</b> pages expose intent (<code>searchPage.searchFlights("BOM","DEL")</code>) and hide locators. Assertions belong in tests, not pages. Return the next page object to chain flows.</div>
+</section>
+
+<!-- 4 -->
+<section id="cicd" class="reveal">
+  <h2><span class="num">04</span>CI/CD pipelines</h2>
+  <p class="lead">A good E2E pipeline fails fast, runs in parallel, and keeps evidence (reports, screenshots, page HTML) for every failure.</p>
+  <div class="card">
+    <div class="pipe">
+      <div class="stage"><b>1 · Commit / PR</b>Trigger on push, PR, nightly cron</div>
+      <div class="stage"><b>2 · Build</b>Compile, cached <code>~/.m2</code></div>
+      <div class="stage"><b>3 · Unit + API</b>Fast checks first</div>
+      <div class="stage"><b>4 · E2E (sharded)</b>
+        <div class="lanes"><div class="lane"><i></i></div><div class="lane"><i></i></div><div class="lane"><i></i></div><div class="lane"><i></i></div></div>
+      </div>
+      <div class="stage"><b>5 · Merge reports</b>Allure / JUnit XML</div>
+      <div class="stage"><b>6 · Gate & deploy</b>Green only</div>
+    </div>
+  </div>
+
+  <div class="tabs" data-tabs="ci"><button class="on" data-t="gha">GitHub Actions</button><button data-t="jen">Jenkins</button></div>
+  <div class="tabpanel on" data-p="ci-gha">
+<pre><code>name: e2e
+on:
+  pull_request:
+  schedule: [{ cron: <span class="s">"0 2 * * *"</span> }]          <span class="c"># nightly full regression</span>
+
+concurrency:                                   <span class="c"># cancel superseded runs on the same branch</span>
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: <span class="k">true</span>
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: <span class="k">false</span>                          <span class="c"># let every shard report</span>
+      matrix:
+        shard: [<span class="n">1</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">4</span>]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: <span class="n">21</span>, cache: maven }
+      - name: Run shard ${{ matrix.shard }}/4
+        run: mvn -B test -Dheadless=true -Dshard.index=${{ matrix.shard }} -Dshard.total=4
+      - uses: actions/upload-artifact@v6
+        <span class="k">if</span>: always()
+        with:
+          name: results-${{ matrix.shard }}
+          path: |
+            target/surefire-reports/
+            target/screenshots/
+
+  report:
+    needs: e2e
+    <span class="k">if</span>: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v6
+        with: { pattern: results-*, path: all-results, merge-multiple: <span class="k">true</span> }
+      <span class="c"># publish JUnit XML / generate Allure from all-results/</span></code></pre>
+  </div>
+  <div class="tabpanel" data-p="ci-jen">
+<pre><code>pipeline {
+  agent none
+  stages {
+    stage(<span class="s">'E2E'</span>) {
+      parallel {
+        stage(<span class="s">'Shard 1'</span>) {
+          agent { label <span class="s">'e2e'</span> }             <span class="c">// separate agent = separate workspace</span>
+          steps { sh <span class="s">'mvn -B test -Dheadless=true -Dshard.index=1 -Dshard.total=2'</span> }
+          post  { always { junit <span class="s">'target/surefire-reports/*.xml'</span> } }
+        }
+        stage(<span class="s">'Shard 2'</span>) {
+          agent { label <span class="s">'e2e'</span> }
+          steps { sh <span class="s">'mvn -B test -Dheadless=true -Dshard.index=2 -Dshard.total=2'</span> }
+          post  { always { junit <span class="s">'target/surefire-reports/*.xml'</span> } }
+        }
+      }
+    }
+  }
+}</code></pre>
+  <div class="warn">Two parallel stages on the <b>same</b> workspace will overwrite each other's <code>target/</code>. Give each shard its own agent, or its own directory with <code>ws()</code>.</div>
+  </div>
+  <div class="tip"><b>Evidence on failure:</b> in an <code>ITestListener.onTestFailure</code>, save a screenshot, <code>driver.getPageSource()</code>, the current URL and browser logs. Upload them with <code>if: always()</code>, or the files vanish exactly when you need them.</div>
+</section>
+
+<!-- 5 -->
+<section id="grid" class="reveal">
+  <h2><span class="num">05</span>Selenium Grid 4</h2>
+  <p class="lead">Grid runs browsers on other machines or containers. Your tests point a <code>RemoteWebDriver</code> at one URL.</p>
+  <div class="card">
+    <div class="gridd">
+      <div class="node pulse"><b>Router</b><span>single entry :4444</span></div>
+      <div class="node"><b>New Session Queue</b><span>holds requests</span></div>
+      <div class="node"><b>Distributor</b><span>picks a free slot</span></div>
+      <div class="node"><b>Session Map</b><span>session → node</span></div>
+      <div class="node"><b>Event Bus</b><span>internal messaging</span></div>
+      <div class="node pulse"><b>Nodes</b><span>Chrome / Firefox / Edge</span></div>
+    </div>
+    <p style="color:var(--muted);font-size:14px;margin:10px 0 0">Three modes: <b>Standalone</b> (all in one), <b>Hub & Node</b>, and <b>Distributed</b> (each component scaled on its own).</p>
+  </div>
+<pre><code><span class="c"># docker-compose.yml (pin real versions in your project)</span>
+services:
+  selenium-hub:
+    image: selenium/hub:latest
+    ports: [<span class="s">"4442:4442"</span>, <span class="s">"4443:4443"</span>, <span class="s">"4444:4444"</span>]
+  chrome:
+    image: selenium/node-chrome:latest
+    shm_size: 2gb                       <span class="c"># Chrome crashes with Docker's default /dev/shm</span>
+    depends_on: [selenium-hub]
+    environment:
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+      - SE_NODE_MAX_SESSIONS=4
+      - SE_NODE_OVERRIDE_MAX_SESSIONS=true</code></pre>
+<pre><code>WebDriver driver = <span class="k">new</span> RemoteWebDriver(URI.create(<span class="s">"http://localhost:4444"</span>).toURL(), <span class="k">new</span> ChromeOptions());</code></pre>
+  <div class="tip">On Kubernetes, the official Selenium Helm chart can autoscale browser nodes with <b>KEDA</b> based on the session queue, so you pay for browsers only while tests run.</div>
+</section>
+
+<!-- 6 -->
+<section id="speed" class="reveal">
+  <h2><span class="num">06</span>Runtime optimization strategies</h2>
+  <p class="lead">Interview rule: <b>measure first, then fix the biggest bottleneck.</b> Here are the strategies that hold up under follow-up questions.</p>
+
+  <h3>Parallelism vs sharding: the difference interviewers probe</h3>
+  <div class="grid g2">
+    <div class="card"><b style="color:var(--acc)">Parallel execution</b><br>Several tests at once <i>inside one machine or JVM</i> (TestNG <code>parallel</code> + <code>thread-count</code>). Limited by that machine's CPU and RAM. Needs a thread-safe driver.</div>
+    <div class="card"><b style="color:var(--acc2)">Sharding</b><br>Split the suite into N slices that run on <i>N separate CI machines</i> (matrix jobs). Each shard can also run threads. Scales out, but every shard pays its own setup cost.</div>
+  </div>
+
+  <div class="card">
+    <b>Animation: one runner vs four shards (simulated 40-minute suite)</b>
+    <div style="margin:12px 0">
+      <div class="race-row"><span>1 runner</span><div class="track" id="r0"><div class="ovh"></div><div class="run"></div></div><span class="mono" id="t0">0m</span></div>
+      <div class="race-row"><span>Shard 1/4</span><div class="track" id="r1"><div class="ovh"></div><div class="run"></div></div><span class="mono" id="t1">0m</span></div>
+      <div class="race-row"><span>Shard 2/4</span><div class="track" id="r2"><div class="ovh"></div><div class="run"></div></div><span class="mono" id="t2">0m</span></div>
+      <div class="race-row"><span>Shard 3/4</span><div class="track" id="r3"><div class="ovh"></div><div class="run"></div></div><span class="mono" id="t3">0m</span></div>
+      <div class="race-row"><span>Shard 4/4</span><div class="track" id="r4"><div class="ovh"></div><div class="run"></div></div><span class="mono" id="t4">0m</span></div>
+    </div>
+    <button class="btn" id="raceBtn">▶ Run race</button>
+    <span style="color:var(--muted);font-size:13px;margin-left:10px">Striped = setup overhead (checkout, build, browser start). Wall time = the <b>slowest</b> shard.</span>
+  </div>
+
+  <h3>Strategy table</h3>
+  <table>
+    <tr><th>Strategy</th><th>Impact</th><th>What to say in the interview</th></tr>
+    <tr><td><b>Measure first</b></td><td><span class="tag hi">Foundation</span></td><td>"I pulled per-test durations from Surefire/Allure. The slowest 10% of tests took most of the time, so I started there."</td></tr>
+    <tr><td><b>Remove <code>Thread.sleep</code></b></td><td><span class="tag hi">High</span></td><td>Replace with explicit waits. Saves time on every run and reduces flakiness.</td></tr>
+    <tr><td><b>API / DB setup instead of UI</b></td><td><span class="tag hi">High</span></td><td>Create users and bookings through the API. Log in by injecting a session cookie. Only the behavior under test goes through the UI.</td></tr>
+    <tr><td><b>Parallel threads</b></td><td><span class="tag hi">High</span></td><td>TestNG <code>parallel="classes"</code> with a ThreadLocal driver. Tests must be independent, with no shared data.</td></tr>
+    <tr><td><b>Sharding across CI jobs</b></td><td><span class="tag hi">High</span></td><td>Matrix of N jobs. Split by class so class-level setup isn't repeated. Merge reports afterwards.</td></tr>
+    <tr><td><b>Timing-based shard balancing</b></td><td><span class="tag md">Medium-High</span></td><td>Split by historical duration, not by file count, because wall time equals the slowest shard. See the lab below.</td></tr>
+    <tr><td><b>Test selection</b></td><td><span class="tag hi">High</span></td><td>Smoke group on every PR, full regression nightly. Advanced option: run only tests affected by the changed code (test impact analysis).</td></tr>
+    <tr><td><b>Test pyramid</b></td><td><span class="tag hi">High, long term</span></td><td>Move validation-only checks down to API or unit tests. Keep E2E for critical user journeys.</td></tr>
+    <tr><td><b>Headless + eager page load</b></td><td><span class="tag md">Medium</span></td><td><code>--headless=new</code>, a fixed window size, and <code>PageLoadStrategy.EAGER</code>.</td></tr>
+    <tr><td><b>Block heavy third-party resources</b></td><td><span class="tag md">Medium</span></td><td>Turn off images and block analytics or ad domains (Chrome prefs, CDP or BiDi network interception).</td></tr>
+    <tr><td><b>Grid autoscaling</b></td><td><span class="tag md">Medium</span></td><td>Docker or Kubernetes nodes scaled by KEDA. Fixes the "tests queue waiting for browsers" bottleneck.</td></tr>
+    <tr><td><b>CI hygiene</b></td><td><span class="tag lo">Low-Medium</span></td><td>Cache <code>~/.m2</code>, pre-built Docker images, <code>cancel-in-progress</code>, fail-fast smoke stage before regression.</td></tr>
+    <tr><td><b>Retries</b></td><td><span class="tag lo">Not a speed fix</span></td><td>Retry at most once, and track every retry. Retries add time and hide bugs. Quarantine flaky tests and fix the cause.</td></tr>
+  </table>
+
+  <h3>Code: shard by class in TestNG</h3>
+<pre><code><span class="k">public class</span> <span class="t">ShardInterceptor</span> <span class="k">implements</span> IMethodInterceptor {
+  @Override
+  <span class="k">public</span> List&lt;IMethodInstance&gt; intercept(List&lt;IMethodInstance&gt; methods, ITestContext ctx) {
+    <span class="k">int</span> total = Integer.getInteger(<span class="s">"shard.total"</span>, <span class="n">1</span>);
+    <span class="k">int</span> index = Integer.getInteger(<span class="s">"shard.index"</span>, <span class="n">1</span>) - <span class="n">1</span>;
+    <span class="k">return</span> methods.stream()
+        .filter(m -&gt; Math.floorMod(m.getMethod().getRealClass().getName().hashCode(), total) == index)
+        .collect(Collectors.toList());      <span class="c">// same class always lands on the same shard</span>
+  }
+}</code></pre>
+  <div class="warn">Hash-based splitting is simple and deterministic, but it ignores duration, so one shard can get all the slow classes. Production setups usually store last run's timings and split greedily (lab below), then pass the class list per shard (for example <code>-Dtest=A,B,C</code> in Surefire).</div>
+
+  <h3>Code: skip the UI login</h3>
+<pre><code>String token = authApi.loginAndGetToken(user);          <span class="c">// ~200 ms instead of a UI login</span>
+driver.get(BASE_URL + <span class="s">"/robots.txt"</span>);                     <span class="c">// open the domain cheaply so the cookie can be set</span>
+driver.manage().addCookie(<span class="k">new</span> Cookie(<span class="s">"session"</span>, token));
+driver.get(BASE_URL + <span class="s">"/my-trips"</span>);                       <span class="c">// already logged in</span></code></pre>
+
+  <h3>Code: lighter browser</h3>
+<pre><code>ChromeOptions o = <span class="k">new</span> ChromeOptions();
+o.addArguments(<span class="s">"--headless=new"</span>, <span class="s">"--window-size=1920,1080"</span>, <span class="s">"--disable-extensions"</span>);
+o.setPageLoadStrategy(PageLoadStrategy.EAGER);
+o.setExperimentalOption(<span class="s">"prefs"</span>, Map.of(<span class="s">"profile.managed_default_content_settings.images"</span>, <span class="n">2</span>)); <span class="c">// no images</span>
+
+<span class="c">// Run only the smoke group on PRs:  mvn test -Dgroups=smoke</span></code></pre>
+</section>
+
+<!-- 7 -->
+<section id="balance" class="reveal">
+  <h2><span class="num">07</span>Sharding lab (interactive)</h2>
+  <p class="lead">These are the same 16 test classes, split two ways. Change the shard count and compare the <b>makespan</b> (the slowest shard's time, which is your pipeline's wall time).</p>
+  <div class="card">
+    <div class="ctrl"><label>Shards: <b id="nLabel">4</b> <input type="range" id="nShards" min="2" max="6" value="4"></label></div>
+    <h3 style="margin-top:6px">Naive: round-robin by class name <span class="makespan" id="msA" style="color:var(--bad)"></span></h3>
+    <div id="balA"></div>
+    <h3>Timing-aware: longest job first, onto the least-loaded shard <span class="makespan" id="msB" style="color:var(--good)"></span></h3>
+    <div id="balB"></div>
+    <p style="color:var(--muted);font-size:13.5px;margin-bottom:0">This greedy method is called <b>LPT (Longest Processing Time first)</b>: sort classes by past duration, largest first, and give each one to the shard with the lowest total so far. It's simple and close to optimal, and it's what most timing-based splitters do.</p>
+  </div>
+
+  <h3>Why more shards stop helping</h3>
+  <div class="card">
+    <div class="ctrl">
+      <label>Serial suite (min) <input type="range" id="suite" min="20" max="240" value="120"> <b id="suiteV" class="mono">120</b></label>
+      <label>Setup per shard (min) <input type="range" id="ovh" min="1" max="10" value="4"> <b id="ovhV" class="mono">4</b></label>
+    </div>
+    <div class="chart" id="chart"></div>
+    <div class="xlab" id="xlab"></div>
+    <div class="stat">
+      <div><small>Best shard count</small><b id="best">-</b></div>
+      <div><small>Wall time at best</small><b id="bestT">-</b></div>
+      <div><small>Billable runner-minutes at best</small><b id="bill">-</b></div>
+    </div>
+    <p style="color:var(--muted);font-size:13.5px;margin-bottom:0">Model: <code>wall ≈ setup + suite / N</code>, <code>cost ≈ N × setup + suite</code>. Wall time keeps falling, but each extra shard saves less and costs one more setup. The "best" choice here is the smallest N within one minute of the minimum shown. Shared backends and test data contention also limit you in real life.</p>
+  </div>
+</section>
+
+<!-- 8 -->
+<section id="flaky" class="reveal">
+  <h2><span class="num">08</span>Flaky tests: they cost time too</h2>
+  <div class="grid g2">
+    <div class="card"><b>Common root causes</b><ul style="margin:6px 0 0;padding-left:20px">
+      <li>Timing: no wait, or the wrong wait condition</li>
+      <li>Shared test data between parallel tests</li>
+      <li>Order dependency: a test relies on another test's leftovers</li>
+      <li>Environment: slow staging, third-party sandboxes</li>
+      <li>Stale elements after a re-render</li></ul></div>
+    <div class="card"><b>Process that works</b><ul style="margin:6px 0 0;padding-left:20px">
+      <li>Detect: same commit gives a different result</li>
+      <li>Quarantine: move it to a non-blocking group</li>
+      <li>Fix the root cause, then restore it</li>
+      <li>Allow one retry at most, and report it</li>
+      <li>Track the flake rate as a team metric</li></ul></div>
+  </div>
+<pre><code><span class="k">public class</span> <span class="t">RetryOnce</span> <span class="k">implements</span> IRetryAnalyzer {
+  <span class="k">private int</span> count = <span class="n">0</span>;
+  @Override <span class="k">public boolean</span> retry(ITestResult r) { <span class="k">return</span> count++ &lt; <span class="n">1</span>; }   <span class="c">// log it, never hide it</span>
+}</code></pre>
+</section>
+
+<!-- 9 -->
+<section id="future" class="reveal">
+  <h2><span class="num">09</span>Emerging in test automation for 2027</h2>
+  <p class="lead">These are directions already visible in 2025–26 tooling, not hype. Labels: <span class="tag mainstream">Mainstream</span> <span class="tag growing">Growing</span> <span class="tag watch">Watch</span>. Check current versions before you quote specifics.</p>
+  <div class="grid g2">
+    <div class="card"><span class="tag mainstream">Mainstream</span><h3 style="margin:8px 0 4px">WebDriver BiDi as the default</h3>A W3C standard, bidirectional protocol. Selenium is moving its CDP-based features (logs, network interception) to BiDi, and Firefox has dropped its experimental CDP support in favor of it. <b>Interview angle:</b> "CDP is Chromium-only and tied to the browser version. BiDi is cross-browser."</div>
+    <div class="card"><span class="tag growing">Growing</span><h3 style="margin:8px 0 4px">AI agents & MCP in testing</h3>LLM agents that explore an app, draft test cases, and drive browsers through MCP servers (Playwright MCP, community Selenium MCP servers). <b>Angle:</b> AI writes drafts and triages failures. Assertions stay deterministic and humans review.</div>
+    <div class="card"><span class="tag growing">Growing</span><h3 style="margin:8px 0 4px">Self-healing locators</h3>Tools such as Healenium (open source, for Selenium) or vendor AI pick a new locator when the DOM changes. <b>Risk:</b> they can heal over a real regression, so log every heal for review.</div>
+    <div class="card"><span class="tag growing">Growing</span><h3 style="margin:8px 0 4px">Predictive test selection</h3>Test impact analysis and machine learning (for example Develocity's Predictive Test Selection) run only the tests likely to fail for a given change. This is the next step beyond sharding.</div>
+    <div class="card"><span class="tag mainstream">Mainstream</span><h3 style="margin:8px 0 4px">Ephemeral, Kubernetes-native grids</h3>Browser pods created on demand and scaled by KEDA, plus Testcontainers (<code>BrowserWebDriverContainer</code>) for disposable browsers in local and CI runs.</div>
+    <div class="card"><span class="tag growing">Growing</span><h3 style="margin:8px 0 4px">Observability-driven testing</h3>Grid 4 emits OpenTelemetry traces. Linking a failed UI step to the backend trace shortens debugging from hours to minutes.</div>
+    <div class="card"><span class="tag mainstream">Mainstream</span><h3 style="margin:8px 0 4px">Accessibility automation</h3>axe-core scans inside Selenium tests. Regulations such as the European Accessibility Act (in force since June 2025) are pushing this into CI gates.</div>
+    <div class="card"><span class="tag watch">Watch</span><h3 style="margin:8px 0 4px">Polyglot UI stacks</h3>Playwright is growing fast for web apps. Selenium remains the W3C standard with the widest language, browser and Grid support, especially in Java enterprises. Expect to be asked: "When would you choose which?"</div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section id="interview" class="reveal">
+  <h2><span class="num">10</span>Interview Q&A flashcards</h2>
+  <p class="lead">Click a question to reveal the answer. Try answering out loud first.</p>
+  <details><summary>Parallel execution vs sharding: what's the difference?</summary><div>Parallel runs several tests at the same time on one machine (threads). Sharding splits the suite across several machines or CI jobs. You often combine them: 4 shards × 4 threads = 16 browsers. Sharding scales beyond one machine's CPU and RAM, but each shard pays setup cost, and wall time equals the slowest shard.</div></details>
+  <details><summary>Our regression takes 3 hours. How would you cut it?</summary><div>1) Measure per-test durations and find the slowest ones. 2) Remove sleeps and fix waits. 3) Move setup and login to API calls. 4) Parallelize with a ThreadLocal driver. 5) Shard in CI, balanced by timing. 6) Smoke suite on PRs, full regression nightly or with impact-based selection. 7) Move non-journey checks down the pyramid. 8) Make sure Grid capacity isn't the bottleneck. Always state the before and after numbers.</div></details>
+  <details><summary>How do you make WebDriver thread-safe?</summary><div>Use a <code>ThreadLocal&lt;WebDriver&gt;</code>, create the driver in <code>@BeforeMethod</code>, then <code>quit()</code> and <code>remove()</code> in <code>@AfterMethod(alwaysRun=true)</code>. Never use a static shared driver. Page objects take the driver from the factory. Test data must be unique per test, for example using a UUID suffix.</div></details>
+  <details><summary>Why not mix implicit and explicit waits?</summary><div>The Selenium docs warn that combining them can cause unpredictable wait times, because the implicit wait applies inside each polling attempt of the explicit wait. Set implicit to 0 and use explicit or fluent waits.</div></details>
+  <details><summary>Why can't we just use 50 shards?</summary><div>Every shard repeats setup (VM, checkout, dependencies, build, browser start), so cost grows linearly while time savings shrink. Uneven shards leave the slowest one deciding wall time. The shared test environment and test data become the bottleneck. Pick N where the time curve flattens.</div></details>
+  <details><summary>How do you merge reports from shards?</summary><div>Each shard uploads its raw results (JUnit XML or allure-results) as an artifact with <code>if: always()</code>. A final job downloads them all into one folder and generates a single report. Allure merges result folders naturally.</div></details>
+  <details><summary>What is StaleElementReferenceException and how do you handle it?</summary><div>The element you found was removed from the DOM or re-rendered. Find it again after the change, wait for the re-render to finish, or use a fluent wait that ignores the exception. Don't cache WebElements across page updates. Page Objects should store <code>By</code> locators.</div></details>
+  <details><summary>Selenium Grid 4 architecture?</summary><div>Router (entry point), New Session Queue, Distributor (assigns slots), Session Map (session to node), Event Bus, and Nodes. It runs in standalone, hub-node, or fully distributed mode, with Docker images, a Helm chart, KEDA autoscaling and OpenTelemetry tracing.</div></details>
+  <details><summary>CDP vs WebDriver BiDi?</summary><div>CDP is Chrome's internal debugging protocol: powerful, but Chromium-only and coupled to the browser version. BiDi is the W3C standard that gives the same event-driven capabilities (network, logs, scripts) across browsers. New code should prefer BiDi APIs.</div></details>
+  <details><summary>How do you handle flaky tests in CI?</summary><div>Detect them (different results on the same commit), quarantine them in a non-blocking group, find the root cause (timing, data, order, environment), and fix it. Allow one retry at most, with retries reported. Track the flake rate. Never just raise timeouts.</div></details>
+  <details><summary>What does Selenium Manager do?</summary><div>Built into Selenium since 4.6, it finds the installed browser, downloads the matching driver (and can download browsers), and caches them. You no longer need WebDriverManager or manual driver paths.</div></details>
+  <details><summary>Headless gotchas?</summary><div>Use <code>--headless=new</code> (the real Chrome engine). Always set a window size, since the default viewport is small and responsive layouts change. Some features (downloads, file dialogs, GPU) need extra configuration. Keep screenshots on failure, because headless failures are otherwise invisible.</div></details>
+</section>
+
+<!-- 11 -->
+<section id="checklist" class="reveal">
+  <h2><span class="num">11</span>Your progress checklist</h2>
+  <p class="lead">Saved in this browser (localStorage).</p>
+  <div class="progress"><i id="prog"></i></div>
+  <div id="checks"></div>
+</section>
+
+<footer>Generated Dec 2026 as a learning reference. The 2027 trends are directions based on current tooling, not guarantees. Verify versions in official Selenium, TestNG and GitHub Actions docs.</footer>
+</main>
+</div>
+
+<script>
+// Copy buttons
+document.querySelectorAll('pre').forEach(p=>{const b=document.createElement('button');b.className='copy';b.textContent='copy';b.onclick=()=>{navigator.clipboard.writeText(p.innerText.replace(/^copy\n?/,'')).then(()=>{b.textContent='copied';setTimeout(()=>b.textContent='copy',1200)})};p.prepend(b)});
+
+// Tabs
+document.querySelectorAll('[data-tabs]').forEach(g=>{const name=g.dataset.tabs;g.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===btn));document.querySelectorAll('[data-p^="'+name+'-"]').forEach(p=>p.classList.toggle('on',p.dataset.p===name+'-'+btn.dataset.t))})});
+
+// Reveal + active TOC
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');document.querySelectorAll('nav.toc a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+e.target.id))}}),{threshold:.12});
+document.querySelectorAll('.reveal').forEach(s=>io.observe(s));
+
+// Race animation (40 min serial; 4 shards with 3 min overhead and uneven split)
+const lanes=[{o:0,r:40},{o:3,r:11},{o:3,r:9},{o:3,r:8},{o:3,r:12}];
+const MAX=40;
+document.getElementById('raceBtn').onclick=()=>{
+  const start=performance.now(),DUR=6000;
+  lanes.forEach((l,i)=>{const t=document.getElementById('r'+i);t.children[0].style.width='0';t.children[1].style.width='0'});
+  function frame(now){
+    const simMin=Math.min(MAX,(now-start)/DUR*MAX);
+    lanes.forEach((l,i)=>{const t=document.getElementById('r'+i);
+      const ov=Math.min(simMin,l.o),run=Math.max(0,Math.min(simMin-l.o,l.r));
+      t.children[0].style.width=(ov/MAX*100)+'%';t.children[1].style.width=(run/MAX*100)+'%';
+      t.children[1].style.background=(ov+run>=l.o+l.r)?'var(--good)':'var(--acc)';
+      document.getElementById('t'+i).textContent=Math.round(ov+run)+'m'});
+    if(simMin<MAX)requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+};
+
+// Sharding lab
+const tests=[["BookingFlowTest",14],["CheckoutPaymentTest",12],["SearchFiltersTest",9],["FareCalendarTest",8],["LoginTest",3],["ProfileTest",2],["HotelSearchTest",10],["CouponTest",4],["SeatSelectionTest",7],["CancellationTest",6],["AddOnsTest",5],["MultiCityTest",9],["NotificationTest",2],["RefundTest",5],["SortingTest",3],["TripHistoryTest",4]];
+const palette=["#7fb0ff","#22c3a6","#ffb547","#c792ea","#ff8a80","#9ccc65","#4dd0e1","#f48fb1"];
+const color={};tests.forEach((t,i)=>color[t[0]]=palette[i%palette.length]);
+function roundRobin(n){const s=[...Array(n)].map(()=>[]);[...tests].sort((a,b)=>a[0].localeCompare(b[0])).forEach((t,i)=>s[i%n].push(t));return s}
+function lpt(n){const s=[...Array(n)].map(()=>[]),load=Array(n).fill(0);[...tests].sort((a,b)=>b[1]-a[1]).forEach(t=>{const i=load.indexOf(Math.min(...load));s[i].push(t);load[i]+=t[1]});return s}
+function render(el,shards,scale){el.innerHTML='';let ms=0;shards.forEach((s,i)=>{const sum=s.reduce((a,t)=>a+t[1],0);ms=Math.max(ms,sum);
+  const row=document.createElement('div');row.className='shardrow';
+  row.innerHTML='<span class="mono">shard '+(i+1)+'</span><div class="sbar">'+s.map(t=>'<div class="seg" title="'+t[0]+' · '+t[1]+'m" style="width:0;background:'+color[t[0]]+'" data-w="'+(t[1]/scale*100)+'">'+t[0].replace('Test','')+'</div>').join('')+'</div><span class="mono">'+sum+'m</span>';
+  el.appendChild(row)});
+  requestAnimationFrame(()=>el.querySelectorAll('.seg').forEach(g=>g.style.width=g.dataset.w+'%'));return ms}
+function lab(){const n=+document.getElementById('nShards').value;document.getElementById('nLabel').textContent=n;
+  const A=roundRobin(n),B=lpt(n);const scale=Math.max(...A.concat(B).map(s=>s.reduce((a,t)=>a+t[1],0)));
+  const a=render(document.getElementById('balA'),A,scale),b=render(document.getElementById('balB'),B,scale);
+  document.getElementById('msA').textContent='→ makespan '+a+'m';document.getElementById('msB').textContent='→ makespan '+b+'m';}
+document.getElementById('nShards').oninput=lab;lab();
+
+// Diminishing returns chart
+function chart(){const suite=+document.getElementById('suite').value,ovh=+document.getElementById('ovh').value;
+  document.getElementById('suiteV').textContent=suite;document.getElementById('ovhV').textContent=ovh;
+  const Ns=[1,2,3,4,5,6,8,10,12,16,20,24],walls=Ns.map(n=>ovh+suite/n);const minW=Math.min(...walls);
+  const bestI=walls.findIndex(w=>w<=minW+1);const maxW=Math.max(...walls);
+  document.getElementById('chart').innerHTML=walls.map((w,i)=>'<div class="'+(i===bestI?'sel':'')+'" style="height:'+(w/maxW*100)+'%"><span>'+w.toFixed(0)+'</span></div>').join('');
+  document.getElementById('xlab').innerHTML=Ns.map(n=>'<span>N='+n+'</span>').join('');
+  const nb=Ns[bestI];document.getElementById('best').textContent=nb;document.getElementById('bestT').textContent=walls[bestI].toFixed(1)+'m';document.getElementById('bill').textContent=(nb*ovh+suite)+'m';}
+['suite','ovh'].forEach(id=>document.getElementById(id).oninput=chart);chart();
+
+// Checklist
+const items=["Explain the WebDriver request flow and BiDi","Replace all Thread.sleep with explicit waits","Build a ThreadLocal DriverFactory","Run TestNG in parallel (classes, 4 threads)","Headless run in GitHub Actions with artifacts on failure","Run Grid 4 with docker-compose","Add matrix sharding + merged report","Implement timing-based shard split (LPT)","Move login/setup to API + cookie injection","Create smoke vs regression groups","Answer all 12 flashcards out loud","Try one AI-assisted or BiDi feature hands-on"];
+const KEY='selenium-cicd-checklist';const state=JSON.parse(localStorage.getItem(KEY)||'{}');
+const box=document.getElementById('checks');
+function prog(){const done=items.filter((_,i)=>state[i]).length;document.getElementById('prog').style.width=(done/items.length*100)+'%'}
+items.forEach((t,i)=>{const l=document.createElement('label');l.className='check';l.innerHTML='<input type="checkbox" '+(state[i]?'checked':'')+'><span>'+t+'</span>';l.querySelector('input').onchange=e=>{state[i]=e.target.checked;localStorage.setItem(KEY,JSON.stringify(state));prog()};box.appendChild(l)});prog();
+</script>
+</body>
+</html>

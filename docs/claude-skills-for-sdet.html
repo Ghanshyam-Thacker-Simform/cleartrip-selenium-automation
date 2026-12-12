@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Skills for SDET / QA Engineers</title>
+<style>
+:root{--bg:#0b1020;--panel:#121a33;--panel2:#18223f;--ink:#e6ebff;--muted:#9aa6c9;--line:#26325a;--acc:#4f8cff;--acc2:#22c3a6;--warn:#ffb547;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:1180px;margin:0 auto;padding:0 24px 80px}
+.hero{padding:56px 0 24px}
+.hero h1{font-size:clamp(28px,4vw,46px);line-height:1.1;margin:0 0 12px;background:linear-gradient(90deg,#7fb0ff,#22c3a6,#ffb547,#7fb0ff);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:g 8s linear infinite}
+@keyframes g{to{background-position:300% 0}}
+.hero p{color:var(--muted);max-width:820px;font-size:17px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.src{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.s-built{background:rgba(61,220,132,.15);color:#3ddc84}
+.s-repo{background:rgba(79,140,255,.18);color:#8db4ff}
+.s-own{background:rgba(255,181,71,.15);color:#ffb547}
+.s-feat{background:rgba(199,146,234,.18);color:#d7b4f3}
+.filters{display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:0;background:var(--bg);padding:12px 0;z-index:5;border-bottom:1px solid var(--line)}
+.filters button{background:var(--panel);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:600;font-size:14px}
+.filters button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.filters input{margin-left:auto;background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 14px;min-width:220px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;margin-top:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:8px;transition:transform .25s,border-color .25s,opacity .3s;animation:in .5s ease both}
+.card:hover{transform:translateY(-4px);border-color:var(--acc)}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.card.hide{display:none}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.name{font:700 18px var(--mono);color:var(--ink)}
+.rank{font:700 12px var(--mono);color:var(--acc2)}
+.cat{font-size:12px;color:var(--muted)}
+.what{color:#cdd5f3;font-size:14.5px}
+.uc{background:rgba(34,195,166,.08);border-left:3px solid var(--acc2);padding:8px 12px;border-radius:0 8px 8px 0;font-size:14px}
+.uc b{color:var(--acc2)}
+ol{margin:4px 0 0;padding-left:20px;font-size:14px;color:#cdd5f3}
+ol li{margin:3px 0}
+code{font-family:var(--mono);font-size:.9em;background:var(--panel2);padding:1px 6px;border-radius:6px}
+pre{background:#070b17;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:12.5px/1.5 var(--mono);color:#d4dcff;overflow:auto;margin:4px 0 0;white-space:pre-wrap}
+.note{font-size:12.5px;color:var(--warn)}
+h2{margin:46px 0 8px;font-size:26px}
+.lead{color:var(--muted);margin-top:0}
+.flow{display:flex;gap:10px;overflow-x:auto;padding:10px 0}
+.flow div{flex:1;min-width:150px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13.5px;animation:lit 9s infinite}
+.flow div b{display:block;color:var(--acc2);font-family:var(--mono);font-size:13px}
+.flow div:nth-child(2){animation-delay:1.5s}.flow div:nth-child(3){animation-delay:3s}.flow div:nth-child(4){animation-delay:4.5s}.flow div:nth-child(5){animation-delay:6s}.flow div:nth-child(6){animation-delay:7.5s}
+@keyframes lit{0%,100%{border-color:var(--line);box-shadow:none}5%,14%{border-color:var(--acc2);box-shadow:0 0 18px rgba(34,195,166,.35)}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:14px 0}
+footer{color:var(--muted);font-size:13px;margin-top:40px;border-top:1px solid var(--line);padding-top:18px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+  <h1>Claude Skills for SDET / QA Engineers</h1>
+  <p>The skills and Claude Code features that genuinely help with testing work: reviewing test code, exploring apps, triaging CI, building reports, and encoding your team's conventions. Each card has a real use case, steps, and a prompt you can copy.</p>
+  <div class="legend">
+    <span class="src s-built">Built into your Claude Code session</span>
+    <span class="src s-repo">Anthropic public skills repo</span>
+    <span class="src s-feat">Claude Code feature (not a skill)</span>
+    <span class="src s-own">Build your own skill</span>
+  </div>
+</header>
+
+<div class="filters" id="filters">
+  <button class="on" data-f="all">All</button>
+  <button data-f="test">Testing</button>
+  <button data-f="ci">CI / Automation</button>
+  <button data-f="report">Reports & Docs</button>
+  <button data-f="prod">Productivity</button>
+  <input id="q" placeholder="Search skills…">
+</div>
+
+<div class="grid" id="grid">
+
+<div class="card" data-c="test">
+  <div class="top"><span class="name">/code-review</span><span class="src s-built">Built-in</span></div>
+  <span class="rank">#1 · Testing</span>
+  <div class="what">Reviews your current diff, a branch, or a PR number for correctness bugs. You choose the effort level (low to xhigh). <code>--fix</code> applies the fixes and <code>--comment</code> posts them as inline PR comments.</div>
+  <div class="uc"><b>SDET use:</b> catch a static WebDriver, missing <code>alwaysRun=true</code>, wrong waits, or assertions that can never fail, before a teammate sees the PR.</div>
+  <ol><li>Make your changes to the test framework.</li><li>Type <code>/code-review high</code>.</li><li>Read the findings and re-run with <code>--fix</code> to apply them.</li><li>For a PR: <code>/code-review 42 --comment</code>.</li></ol>
+<pre>/code-review high
+/code-review 42 --comment</pre>
+</div>
+
+<div class="card" data-c="test">
+  <div class="top"><span class="name">claude-in-chrome</span><span class="src s-built">Built-in</span></div>
+  <span class="rank">#2 · Testing</span>
+  <div class="what">Drives your real Chrome through the Claude browser extension: clicks, fills forms, reads console logs, takes screenshots and GIFs.</div>
+  <div class="uc"><b>SDET use:</b> exploratory testing of a flow, reproducing a bug report step by step, collecting console errors, and finding stable locators (<code>data-testid</code>) for new page objects.</div>
+  <ol><li>Install the Claude in Chrome extension and allow the site.</li><li>Ask Claude to walk the flow and report what happens.</li><li>Have it list stable locators, then write a Page Object from them.</li></ol>
+<pre>Open staging, search one-way BOM→DEL for next Friday,
+report console errors, and list data-testid locators
+for every element on the results page.</pre>
+  <div class="note">Use test or staging accounts only. Never use production credentials.</div>
+</div>
+
+<div class="card" data-c="test">
+  <div class="top"><span class="name">webapp-testing</span><span class="src s-repo">anthropics/skills</span></div>
+  <span class="rank">#3 · Testing</span>
+  <div class="what">A skill from Anthropic's public <code>anthropics/skills</code> repo. Claude writes and runs Playwright scripts against a local web app, then checks screenshots and browser logs.</div>
+  <div class="uc"><b>SDET use:</b> quick smoke checks of a locally running app, visual sanity checks after UI changes, and capturing evidence for a bug.</div>
+  <ol><li>Add the marketplace: <code>/plugin marketplace add anthropics/skills</code>.</li><li>Install the example skills plugin from <code>/plugin</code>.</li><li>Ask Claude to test your local app. The skill loads automatically.</li></ol>
+<pre>Start the app on :3000 and verify the login form shows
+validation errors for empty email and short password.
+Save screenshots.</pre>
+  <div class="note">Check the repo README for the current plugin name.</div>
+</div>
+
+<div class="card" data-c="test">
+  <div class="top"><span class="name">/run</span><span class="src s-built">Built-in</span></div>
+  <span class="rank">#4 · Testing</span>
+  <div class="what">Launches and drives your project's app (CLI, server, browser-driven) to confirm a change actually works, beyond passing unit tests.</div>
+  <div class="uc"><b>SDET use:</b> after fixing a bug in the framework or app, confirm the real behavior, not only a green test.</div>
+  <ol><li>Make the change.</li><li>Type <code>/run</code> or say "run the app and verify the fix".</li><li>Review the output or screenshot.</li></ol>
+</div>
+
+<div class="card" data-c="test">
+  <div class="top"><span class="name">/security-review</span><span class="src s-built">Built-in</span></div>
+  <span class="rank">#5 · Testing</span>
+  <div class="what">A security review of the pending changes on your branch.</div>
+  <div class="uc"><b>SDET use:</b> catch hard-coded credentials in test config, tokens in CI logs, or unsafe test hooks before they merge. Also a good security checklist for app PRs.</div>
+  <ol><li>Commit or stage your branch changes.</li><li>Type <code>/security-review</code>.</li><li>Move secrets into CI secrets or env vars as suggested.</li></ol>
+</div>
+
+<div class="card" data-c="ci">
+  <div class="top"><span class="name">update-config (hooks)</span><span class="src s-built">Built-in</span></div>
+  <span class="rank">#6 · CI / Automation</span>
+  <div class="what">Configures Claude Code <b>hooks</b> in <code>settings.json</code>: commands that run automatically before or after Claude's actions. The harness runs them, so Claude can't forget.</div>
+  <div class="uc"><b>SDET use:</b> compile tests after every Java edit, or run the affected test class before Claude says it's done.</div>
+  <ol><li>Say what you want in plain words (below).</li><li>Review the hook it writes to <code>.claude/settings.json</code>.</li><li>Commit it so the whole team gets it.</li></ol>
+<pre>From now on, whenever you edit a .java file,
+run `mvn -q -DskipTests test-compile` and show errors.</pre>
+</div>
+
+<div class="card" data-c="ci">
+  <div class="top"><span class="name">/loop</span><span class="src s-built">Built-in</span></div>
+  <span class="rank">#7 · CI / Automation</span>
+  <div class="what">Repeats a prompt or slash command on an interval, or at a pace Claude picks.</div>
+  <div class="uc"><b>SDET use:</b> watch a long CI regression run and summarize failures when it finishes. Re-run a suspected flaky test repeatedly and record the pass rate.</div>
+  <ol><li>Start the CI run or pick the flaky test.</li><li>Type the loop (below).</li><li>Stop it when you have the answer.</li></ol>
+<pre>/loop 10m check the latest e2e workflow run with gh;
+when it finishes, summarize failed tests by root cause</pre>
+</div>
+
+<div class="card" data-c="ci">
+  <div class="top"><span class="name">/schedule</span><span class="src s-built">Built-in</span></div>
+  <span class="rank">#8 · CI / Automation</span>
+  <div class="what">Creates cloud scheduled tasks: an agent that runs on a cron schedule or once at a set time.</div>
+  <div class="uc"><b>SDET use:</b> each morning, triage last night's regression. Group failures by cause (product bug, flaky test, environment) and draft issues.</div>
+  <ol><li>Type <code>/schedule</code> and describe the task and timing.</li><li>Give it access to the repo or CI.</li><li>Read the morning summary instead of digging through logs.</li></ol>
+<pre>Every weekday at 8:30, read the nightly e2e run,
+classify each failure (bug / flaky / env) and
+post a summary.</pre>
+</div>
+
+<div class="card" data-c="ci">
+  <div class="top"><span class="name">/steward & /ship</span><span class="src s-built">Built-in</span></div>
+  <span class="rank">#9 · CI / Automation</span>
+  <div class="what"><code>/ship</code> commits, pushes, opens a PR, reviews it, and watches it. <code>/steward</code> only watches an existing PR. Both fix CI failures and respond to review comments. They never merge.</div>
+  <div class="uc"><b>SDET use:</b> push a framework change and let Claude handle red CI and nitpick comments while you work on the next ticket.</div>
+  <ol><li>Finish your change on a branch.</li><li>Type <code>/ship</code> (or <code>/steward</code> if the PR already exists).</li><li>You review and merge yourself.</li></ol>
+  <div class="note">You have to type these yourself. Claude won't start them.</div>
+</div>
+
+<div class="card" data-c="prod">
+  <div class="top"><span class="name">skill-creator</span><span class="src s-built">Built-in</span></div>
+  <span class="rank">#10 · Productivity</span>
+  <div class="what">Creates, improves, and evaluates your own skills, so your team's conventions get written down once and reused.</div>
+  <div class="uc"><b>SDET use:</b> a "page-object-generator" that follows your naming, wait and locator rules, or a "flaky-triage" skill that knows your CI and reporting tools.</div>
+  <ol><li>Say "create a skill that generates Page Objects the way this repo does".</li><li>It drafts <code>.claude/skills/&lt;name&gt;/SKILL.md</code>.</li><li>Test it on a few real pages, refine it, and commit it.</li></ol>
+</div>
+
+<div class="card" data-c="prod">
+  <div class="top"><span class="name">/simplify</span><span class="src s-built">Built-in</span></div>
+  <span class="rank">#11 · Productivity</span>
+  <div class="what">Reviews changed code for reuse, simplification and efficiency, then applies the cleanups. It doesn't hunt for bugs; that's <code>/code-review</code>'s job.</div>
+  <div class="uc"><b>SDET use:</b> remove copy-pasted wait helpers, merge duplicate page methods, and pull repeated setup into a base class.</div>
+  <ol><li>Make your change.</li><li>Type <code>/simplify</code>.</li><li>Re-run the suite to confirm nothing broke.</li></ol>
+</div>
+
+<div class="card" data-c="prod">
+  <div class="top"><span class="name">/init</span><span class="src s-built">Built-in</span></div>
+  <span class="rank">#12 · Productivity</span>
+  <div class="what">Generates a <code>CLAUDE.md</code> that documents the codebase. Claude reads it at the start of every session.</div>
+  <div class="uc"><b>SDET use:</b> record how to run tests, the locator policy, the wait policy, and "never use Thread.sleep", so every session follows them.</div>
+  <ol><li>Type <code>/init</code>.</li><li>Add your test conventions and commands.</li><li>Commit <code>CLAUDE.md</code>.</li></ol>
+</div>
+
+<div class="card" data-c="prod">
+  <div class="top"><span class="name">/fewer-permission-prompts</span><span class="src s-built">Built-in</span></div>
+  <span class="rank">#13 · Productivity</span>
+  <div class="what">Scans your past sessions for safe, read-only commands and adds them to an allowlist.</div>
+  <div class="uc"><b>SDET use:</b> stop approving <code>mvn test</code>, <code>git status</code> and <code>gh run view</code> every few minutes.</div>
+  <ol><li>Type <code>/fewer-permission-prompts</code>.</li><li>Review the proposed allowlist.</li><li>Accept what you're comfortable with.</li></ol>
+</div>
+
+<div class="card" data-c="report">
+  <div class="top"><span class="name">xlsx</span><span class="src s-built">Built-in</span></div>
+  <span class="rank">#14 · Reports & Docs</span>
+  <div class="what">Creates and edits spreadsheets (.xlsx and .csv) with formulas and formatting.</div>
+  <div class="uc"><b>SDET use:</b> test case matrices, boundary-value and pairwise test data, requirements traceability matrices, and cleaning up exported test results.</div>
+<pre>Create a test-data sheet for the passenger form:
+valid, boundary and invalid values for name, age,
+passport; one row per case with expected result.</pre>
+</div>
+
+<div class="card" data-c="report">
+  <div class="top"><span class="name">dataviz</span><span class="src s-built">Built-in</span></div>
+  <span class="rank">#15 · Reports & Docs</span>
+  <div class="what">Builds consistent, accessible charts and dashboards in any format.</div>
+  <div class="uc"><b>SDET use:</b> a QA dashboard showing pass rate per build, flake rate, suite duration trend, and slowest tests, built from JUnit XML.</div>
+<pre>Parse target/surefire-reports/*.xml from the last 10 runs
+and build an HTML dashboard: pass %, duration trend,
+top 10 slowest tests.</pre>
+</div>
+
+<div class="card" data-c="report">
+  <div class="top"><span class="name">pdf / docx</span><span class="src s-built">Built-in</span></div>
+  <span class="rank">#16 · Reports & Docs</span>
+  <div class="what">Reads, extracts from, and creates PDF and Word files.</div>
+  <div class="uc"><b>SDET use:</b> turn a PRD or requirement PDF into test scenarios, and produce test plans or sign-off reports in the format a client asks for.</div>
+<pre>Read requirements.pdf and list test scenarios per
+acceptance criterion, marking which need E2E vs API tests.</pre>
+</div>
+
+<div class="card" data-c="report">
+  <div class="top"><span class="name">deep-research</span><span class="src s-built">Built-in</span></div>
+  <span class="rank">#17 · Reports & Docs</span>
+  <div class="what">Researches across many sources and writes a cited report.</div>
+  <div class="uc"><b>SDET use:</b> tool decisions such as Selenium vs Playwright for your stack, or comparing cloud device farms, with sources your lead can check.</div>
+</div>
+
+<div class="card" data-c="ci">
+  <div class="top"><span class="name">claude -p (headless)</span><span class="src s-feat">Feature</span></div>
+  <span class="rank">#18 · CI / Automation</span>
+  <div class="what">Runs Claude Code without the interactive interface, inside scripts or CI. There's also the official <code>anthropics/claude-code-action</code> for GitHub Actions.</div>
+  <div class="uc"><b>SDET use:</b> a CI step that runs when E2E fails, reads the reports and saved page HTML, and writes a short "likely cause" note to the job summary.</div>
+<pre>claude -p "Read target/surefire-reports and
+target/screenshots; summarize each failure's likely
+cause in 2 lines" &gt;&gt; $GITHUB_STEP_SUMMARY</pre>
+  <div class="note">Needs an API key stored as a CI secret. Keep the permissions narrow.</div>
+</div>
+
+<div class="card" data-c="test">
+  <div class="top"><span class="name">Subagents</span><span class="src s-feat">Feature</span></div>
+  <span class="rank">#19 · Testing</span>
+  <div class="what">Specialized agents defined in <code>.claude/agents/*.md</code>, each with its own prompt and tools.</div>
+  <div class="uc"><b>SDET use:</b> a "test-reviewer" agent with read-only tools that checks new tests against your checklist (independent, no sleeps, has assertions, cleans up its data).</div>
+</div>
+
+<div class="card" data-c="prod">
+  <div class="top"><span class="name">Your own: flaky-triage</span><span class="src s-own">Build it</span></div>
+  <span class="rank">#20 · Productivity</span>
+  <div class="what">An example of a custom skill worth building. It lives at <code>.claude/skills/flaky-triage/SKILL.md</code>.</div>
+<pre>---
+name: flaky-triage
+description: Use when a UI test fails intermittently
+  or CI shows a test passing on retry.
+---
+1. Collect the failure: stack trace, screenshot,
+   saved page HTML, and the test's history.
+2. Classify the cause: timing / test data / order / env.
+3. Timing: replace the sleep or wrong wait with an
+   explicit wait on the right condition.
+4. Test data: make it unique per test (UUID suffix).
+5. Re-run the test 10 times; report the pass rate.
+6. Never "fix" a flaky test by raising timeouts alone.</pre>
+</div>
+
+</div>
+
+<h2>A day as an SDET, with these skills</h2>
+<p class="lead">How they fit together across one ticket.</p>
+<div class="flow">
+  <div><b>Explore</b>claude-in-chrome walks the new feature and collects locators.</div>
+  <div><b>Design</b>pdf/xlsx turn the requirements into a case matrix and test data.</div>
+  <div><b>Write</b>A Page Object skill generates code; a hook compiles after each edit.</div>
+  <div><b>Review</b>/code-review high, then /simplify.</div>
+  <div><b>Ship</b>/ship opens the PR and fixes CI and review comments.</div>
+  <div><b>Watch</b>/schedule triages the nightly run; dataviz shows trends.</div>
+</div>
+
+<h2>Honest limits</h2>
+<div class="box">
+  <ul style="margin:0;padding-left:20px;color:#cdd5f3">
+    <li>Skills give instructions, not guarantees. Review generated tests the same way you'd review a junior engineer's PR.</li>
+    <li>AI-written assertions can be weak (for example "the element is displayed"). Insist on checks of business behavior.</li>
+    <li>Browser skills act with whatever account is logged in. Use test accounts and staging environments.</li>
+    <li>Which skills you have depends on your plan and setup. Type <code>/</code> in Claude Code to see what's installed.</li>
+  </ul>
+</div>
+
+<footer>Cards marked "Built-in" were in this Claude Code session's skill list as of Dec 2026. "anthropics/skills" items come from Anthropic's public GitHub repo. Check its README for install details.</footer>
+</main>
+<script>
+const btns=document.querySelectorAll('#filters button'),cards=document.querySelectorAll('.card'),q=document.getElementById('q');let f='all';
+function apply(){const s=q.value.toLowerCase();cards.forEach((c,i)=>{const ok=(f==='all'||c.dataset.c===f)&&c.innerText.toLowerCase().includes(s);c.classList.toggle('hide',!ok);if(ok){c.style.animation='none';c.offsetHeight;c.style.animation='';c.style.animationDelay=(i%9)*40+'ms'}})}
+btns.forEach(b=>b.onclick=()=>{btns.forEach(x=>x.classList.toggle('on',x===b));f=b.dataset.f;apply()});
+q.oninput=apply;
+cards.forEach((c,i)=>c.style.animationDelay=(i*50)+'ms');
+</script>
+</body>
+</html>

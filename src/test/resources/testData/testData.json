@@ -1,0 +1,20 @@
+{
+  "flight": {
+    "fromQuery": "Mumbai",
+    "fromCode": "BOM",
+    "toQuery": "Delhi",
+    "toCode": "DEL",
+    "departureDaysFromToday": 30,
+    "returnDaysFromToday": 34
+  },
+  "hotel": {
+    "locationQuery": "Goa",
+    "locationOption": "Panaji",
+    "checkInDaysFromToday": 14
+  },
+  "bus": {
+    "from": "Mumbai",
+    "to": "Pune",
+    "journeyDaysFromToday": 7
+  }
+}
