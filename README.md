@@ -64,7 +64,7 @@ src/test/java/com/cleartrip/
   testHooks/         TestListener (failure evidence, Allure environment)
   testData/          TestData (loads testData.json)
 src/test/resources/  testng.xml, testData/testData.json
-automationScripts/   CI summaries, security dashboard, manual test case generators
+automationScripts/   CI summaries and security dashboard
 ```
 
 Surefire is pinned to 3.5.x: 3.6+ runs TestNG on the JUnit Platform and no longer reads `testng.xml` suites.
