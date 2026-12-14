@@ -87,18 +87,20 @@ public class FlightE2ETest extends BaseTest {
     @Test(description = "TC_E2E_04: change date from the results date strip")
     public void tcE2E04_changeDateFromStrip() {
         FlightResultsPage results = searchOneWay();
-        if (!results.hasDateStrip()) {
-            throw new SkipException("This results layout has no date strip");
-        }
+        boolean hasStrip = results.hasDateStrip(); // one results layout has no strip: use its search form instead
 
         LocalDate nextDay = departure.plusDays(1);
-        assertTrue(results.clickDate(nextDay), "next day not in strip: " + results.dateStripTexts());
+        assertTrue(changeDate(results, nextDay, hasStrip), "could not change the date to " + nextDay);
         results.waitForResults();
         assertEquals(results.urlParam("depart_date"), nextDay.format(URL_DATE));
 
-        assertTrue(results.clickDate(departure), "original day not in strip: " + results.dateStripTexts());
+        assertTrue(changeDate(results, departure, hasStrip), "could not change the date back to " + departure);
         results.waitForResults();
         assertEquals(results.urlParam("depart_date"), departure.format(URL_DATE));
+    }
+
+    private boolean changeDate(FlightResultsPage results, LocalDate date, boolean hasStrip) {
+        return hasStrip ? results.clickDate(date) : results.changeDateFromSearchForm(date);
     }
 
     @Severity(SeverityLevel.NORMAL)

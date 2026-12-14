@@ -19,6 +19,8 @@ public class FlightResultsPage extends BasePage {
     // airline name sits next to the logo, as a <p> in one results layout and an <h4> in another
     private static final By AIRLINE_NAME = By.xpath("(.//img[@alt]/ancestor::div[following-sibling::div//*[self::h4 or self::p]][1]"
             + "/following-sibling::div//*[self::h4 or self::p])[1]");
+    private static final By FORM_DEPART_DATE = By.cssSelector("input[name='from']");
+    private static final By FORM_SEARCH = By.xpath("//button[.//h4/p[normalize-space()='Search']]");
     private static final String DATE_STRIP_SCRIPT = "return [...document.querySelectorAll('p,h4')]"
             + ".map(e => e.textContent.trim())"
             + ".filter(t => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \\d{2} [A-Za-z]{3}$/.test(t));";
@@ -118,6 +120,21 @@ public class FlightResultsPage extends BasePage {
     public boolean clickDate(LocalDate date) {
         try {
             click(By.xpath("//*[self::p or self::h4][normalize-space()='" + DateHelper.DATE_TAB.format(date) + "']"));
+            return true;
+        } catch (TimeoutException e) {
+            return false;
+        }
+    }
+
+    // layouts without a date strip keep a compact search form at the top: change the date there and search again
+    @Step("Change the date to {date} in the search form")
+    public boolean changeDateFromSearchForm(LocalDate date) {
+        try {
+            click(FORM_DEPART_DATE);
+            click(By.cssSelector("div.DayPicker-Day[aria-label='" + DateHelper.CALENDAR_DAY.format(date) + "']"));
+            if (isPresent(FORM_SEARCH, 3)) click(FORM_SEARCH); // the page may already have searched on its own
+            String expected = DateHelper.URL_DATE.format(date);
+            wait.until(d -> expected.equals(urlParam("depart_date")));
             return true;
         } catch (TimeoutException e) {
             return false;
