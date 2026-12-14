@@ -17,3 +17,7 @@ site/
 downloads/
 allure-single/
 mvn.log
+
+# Kept locally only, not published to the repo
+project-overview.html
+Traveloka_Manual_Test_Cases.xlsx
