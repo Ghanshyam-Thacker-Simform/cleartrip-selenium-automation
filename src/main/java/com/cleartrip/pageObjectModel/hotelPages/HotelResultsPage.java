@@ -8,14 +8,15 @@ import java.util.*;
 public class HotelResultsPage extends BasePage {
     private static final By HEADING = By.xpath("//h1[starts-with(normalize-space(),'Showing hotels')]");
     private static final By HOTEL_LINK = By.cssSelector("a[href*='/hotels/details/']");
-    // skips sponsored "Deal of the day" cards and the unfiltered "Other hotels near ..." list at the end
+    // skips sponsored "Deal of the day" and "Top picks" cards (they ignore the filters) and the unfiltered
+    // "Other hotels near ..." list at the end
     private static final String MATCHING_HOTELS_SCRIPT =
             "const end = [...document.querySelectorAll('h1, h2, p')]"
             + ".find(e => /^(That.s all the options|Other hotels near)/i.test(e.textContent.trim()));"
             + "return [...document.querySelectorAll(\"a[href*='/hotels/details/']\")]"
             + ".filter(a => !end || (end.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_PRECEDING))"
             + ".map(a => a.textContent)"
-            + ".filter(t => !t.toUpperCase().includes('DEAL OF THE DAY'));";
+            + ".filter(t => !/DEAL OF THE DAY|TOP PICKS/.test(t.toUpperCase()));";
 
     public HotelResultsPage(WebDriver driver) {
         super(driver);
