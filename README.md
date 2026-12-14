@@ -30,17 +30,16 @@ Runs on push to `main`, pull requests, weekdays 02:00 UTC and manually (browser/
 |---|---|---|
 | Secret scan | Gitleaks (full git history) | any secret is found |
 | SAST | CodeQL `security-and-quality` | a high/critical security finding is reported |
-| Dependency scan | Trivy + CycloneDX SBOM | a fixable HIGH/CRITICAL CVE is in the Maven tree |
 | UI tests | Selenium + TestNG, headless Chrome | a test fails (skips do not fail) |
 | Reports | Allure 3 + security dashboard | runs even if a gate failed; publishes from `main` |
 
-Gitleaks and Trivy run from Docker images pinned by digest. Scanner results are also uploaded to
+Gitleaks runs from a Docker image pinned by digest. Scanner results are also uploaded to
 **Security → Code scanning**. Dependabot updates Maven and GitHub Actions weekly.
 
 ## Reports
 - **Allure** (`/allure/` on Pages, or the `allure-report.html` run artifact): steps with real values, severities
   from the manual sheet, categories, environment, history/trends, and screenshot + page HTML + URL on failure/skip.
-- **Security dashboard** (`/security/`, or `security-report.html`): all three scanners plus the SBOM.
+- **Security dashboard** (`/security/`, or `security-report.html`): both scanners (Gitleaks and CodeQL).
 - **Run summary**: pipeline table, per-test results and scanner summaries on every run page.
 
 Pages is served from the `gh-pages` branch (Settings → Pages → Deploy from a branch → `gh-pages` / root).

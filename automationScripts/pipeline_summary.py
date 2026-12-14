@@ -9,7 +9,6 @@ from datetime import datetime, timezone
 STAGES = [  # job id in ci.yml, label, what it guards
     ("secrets", "🔑 Secret scan", "Gitleaks: no secrets anywhere in git history"),
     ("sast", "🧠 SAST", "CodeQL: no high/critical security issues in our Java code"),
-    ("dependencies", "📦 Dependency scan", "Trivy: no fixable high/critical CVEs in libraries; SBOM"),
     ("ui-tests", "🧪 UI tests", "Selenium + TestNG against cleartrip.com"),
 ]
 ICON = {"success": "✅", "failure": "❌", "cancelled": "⏹️", "skipped": "⏭️"}

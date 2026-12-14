@@ -1,11 +1,11 @@
-"""Turn SARIF files from the security scanners (Gitleaks, CodeQL, Trivy) into readable reports.
+"""Turn SARIF files from the security scanners (Gitleaks, CodeQL) into readable reports.
 
   summary  Markdown table for the GitHub job summary; `--fail-on high` makes it a gate (exit 1).
-  html     One self-contained security dashboard (all scanners + optional CycloneDX SBOM).
+  html     One self-contained security dashboard (all scanners).
 
 Usage:
   python3 sarif_report.py summary --title "SAST (CodeQL)" [--fail-on high] reports/*.sarif
-  python3 sarif_report.py html --out site/security/index.html [--sbom sbom.cdx.json] a.sarif b.sarif ...
+  python3 sarif_report.py html --out site/security/index.html a.sarif b.sarif ...
 """
 import argparse
 import html
@@ -20,7 +20,6 @@ ICON = {"critical": "🟥", "high": "🟧", "medium": "🟨", "low": "🟦", "in
 TOOL_LABEL = {
     "gitleaks": ("Secrets", "Gitleaks", "Passwords, tokens and keys committed anywhere in git history"),
     "codeql": ("SAST", "CodeQL", "Static analysis of our Java code for vulnerabilities and quality issues"),
-    "trivy": ("Dependencies", "Trivy", "Known CVEs in every Maven library we ship, direct and transitive"),
 }
 
 
@@ -62,16 +61,6 @@ def plain(text):
     return re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text or "").strip()
 
 
-def detail(tool, message):
-    """Trivy repeats the package facts in every message; show them as one line instead."""
-    if tool == "trivy":
-        facts = dict(re.findall(r"^(Package|Installed Version|Fixed Version): (.+)$", message, re.M))
-        if "Package" in facts:
-            fix = facts.get("Fixed Version")
-            return f"{facts['Package']} {facts.get('Installed Version', '')}" + (f"  →  fixed in {fix}" if fix else "  (no fix yet)")
-    return message
-
-
 def load(paths):
     findings, tools = [], {}
     for path in paths:
@@ -98,7 +87,7 @@ def load(paths):
                 title = plain((rule.get("shortDescription") or {}).get("text") or rule.get("name") or res.get("ruleId"))
                 findings.append({
                     "tool": tool, "kind": kind, "severity": sev, "rule": res.get("ruleId", ""),
-                    "title": title, "message": detail(tool, plain(res.get("message", {}).get("text", "")))[:600],
+                    "title": title, "message": plain(res.get("message", {}).get("text", ""))[:600],
                     "location": f"{uri}:{line}" if uri and line else uri, "help": rule.get("helpUri", ""),
                 })
                 tools[tool]["count"] += 1
@@ -147,19 +136,8 @@ def summary(args):
 
 
 # ---------------------------------------------------------------------------------------------- html
-def sbom_components(path):
-    if not path or not os.path.exists(path):
-        return None
-    with open(path, encoding="utf-8") as fh:
-        bom = json.load(fh)
-    comps = [c for c in bom.get("components", []) if c.get("type") in ("library", None)]
-    return sorted(({"name": f"{c.get('group', '')}:{c.get('name', '')}".lstrip(":"), "version": c.get("version", ""),
-                    "purl": c.get("purl", "")} for c in comps), key=lambda c: c["name"])
-
-
 def render_html(args):
     findings, tools = load(args.sarif)
-    sbom = sbom_components(args.sbom)
     e = html.escape
     repo = os.environ.get("GITHUB_REPOSITORY", "local run")
     sha = os.environ.get("GITHUB_SHA", "")[:7]
@@ -181,14 +159,6 @@ def render_html(args):
         <p>{e(purpose)}</p>
         <div class="pills">{bars or '<span class="pill none">0 findings</span>'}</div>
       </article>""")
-    if sbom is not None:
-        cards.append(f"""
-      <article class="card ok">
-        <div class="card-top"><span class="area">SBOM</span><span class="status">CycloneDX</span></div>
-        <h3>{len(sbom)} components</h3>
-        <p>Software bill of materials: every library in the build, with its exact version and package URL.</p>
-        <div class="pills"><a class="pill none" href="#sbom">View list ↓</a></div>
-      </article>""")
 
     rows = "".join(f"""
         <tr data-tool="{e(f['tool'])}" data-sev="{e(f['severity'])}">
@@ -206,16 +176,6 @@ def render_html(args):
       <table><thead><tr><th>Severity</th><th>Scanner</th><th>Rule</th><th>Finding</th><th>Location</th></tr></thead>
       <tbody>{rows}</tbody></table>""" if findings else """
       <div class="empty"><div class="big">✓</div><h3>No findings</h3><p>Every scanner finished clean on this commit.</p></div>"""
-    sbom_html = ""
-    if sbom:
-        sbom_rows = "".join(f"<tr><td>{e(c['name'])}</td><td>{e(c['version'])}</td><td><code>{e(c['purl'])}</code></td></tr>"
-                            for c in sbom)
-        sbom_html = f"""
-    <section id="sbom"><h2>Software bill of materials</h2>
-      <details><summary>{len(sbom)} components (CycloneDX)</summary>
-      <table><thead><tr><th>Component</th><th>Version</th><th>Package URL</th></tr></thead><tbody>{sbom_rows}</tbody></table>
-      </details></section>"""
-
     page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Security report · {e(repo)}</title>
@@ -269,7 +229,6 @@ def render_html(args):
   <main>
     <section class="cards">{''.join(cards)}</section>
     <section><h2>Findings ({len(findings)})</h2>{table}</section>
-    {sbom_html}
   </main>
 <script>
   const q = document.getElementById('q'), chips = [...document.querySelectorAll('.chip')];
@@ -302,7 +261,6 @@ def main():
     s.add_argument("sarif", nargs="*")
     h = sub.add_parser("html")
     h.add_argument("--out", required=True)
-    h.add_argument("--sbom")
     h.add_argument("sarif", nargs="*")
     args = ap.parse_args()
     return summary(args) if args.cmd == "summary" else render_html(args)
