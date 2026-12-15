@@ -118,6 +118,16 @@ jobs:
           distribution: temurin
           java-version: "17"
           cache: maven
+      # Maven Central sometimes answers 429 (rate limit) to shared runner IPs. Wagon's retryHandler only retries
+      # I/O errors, not HTTP status codes, so warm the local repo here with backoff before the tests start.
+      - name: Resolve Maven dependencies (retry on 429)
+        run: |
+          for attempt in 1 2 3 4; do
+            mvn -B -ntp dependency:go-offline && exit 0
+            echo "::warning::Dependency download failed (attempt $attempt/4), retrying in $((attempt * 30))s"
+            sleep $((attempt * 30))
+          done
+          exit 1
       # Chrome is preinstalled on ubuntu-latest; Selenium Manager fetches the matching driver.
       - name: Run tests
         run: |
