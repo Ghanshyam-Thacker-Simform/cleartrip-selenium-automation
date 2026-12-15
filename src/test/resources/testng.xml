@@ -1,5 +1,9 @@
 <!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
-<suite name="Cleartrip E2E" verbose="1">
+<!-- Up to three <test> blocks run side by side, one browser each (~2.5 min instead of ~4.5 min locally).
+     More threads were tried: 5 browsers made pages time out (renderer timeouts), so keep it at 3 for 4-vCPU CI runners.
+     Safe because each test starts its own browser in a ThreadLocal (DriverFactory). Never use parallel="methods":
+     BaseTest.driver is a per-instance field, so methods of one class must stay on one thread. -->
+<suite name="Cleartrip E2E" verbose="1" parallel="tests" thread-count="3">
   <test name="Flights">
     <classes>
       <class name="com.cleartrip.testCases.endToEndTests.FlightE2ETest"/>
