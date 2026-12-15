@@ -80,8 +80,6 @@
         <!-- 3.6+ runs TestNG on the JUnit Platform and ignores testng.xml -->
         <version>3.5.6</version>
         <configuration>
-          <!-- the tests drive the live Cleartrip site: one retry absorbs a one-off page glitch; Allure flags such tests as flaky -->
-          <rerunFailingTestsCount>1</rerunFailingTestsCount>
           <suiteXmlFiles>
             <suiteXmlFile>src/test/resources/${suite}</suiteXmlFile>
           </suiteXmlFiles>

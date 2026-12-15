@@ -4,6 +4,10 @@
      Safe because each test starts its own browser in a ThreadLocal (DriverFactory). Never use parallel="methods":
      BaseTest.driver is a per-instance field, so methods of one class must stay on one thread. -->
 <suite name="Cleartrip E2E" verbose="1" parallel="tests" thread-count="3">
+  <listeners>
+    <!-- retry each failed test once (an annotation transformer only works when registered here) -->
+    <listener class-name="com.cleartrip.testHooks.RetryTransformer"/>
+  </listeners>
   <test name="Flights">
     <classes>
       <class name="com.cleartrip.testCases.endToEndTests.FlightE2ETest"/>

@@ -9,13 +9,16 @@ if not os.path.exists(path):
     sys.exit(0)
 
 root = ET.parse(path).getroot()
-icon = {"PASS": "✅", "FAIL": "❌", "SKIP": "⏭️"}
-rows, counts = [], {"PASS": 0, "FAIL": 0, "SKIP": 0}
+# RETRY: a failed attempt that RetryAnalyzer re-ran (TestNG writes it as SKIP with retried="true")
+icon = {"PASS": "✅", "FAIL": "❌", "SKIP": "⏭️", "RETRY": "🔁"}
+rows, counts = [], {"PASS": 0, "FAIL": 0, "SKIP": 0, "RETRY": 0}
 
 for cls in root.iter("class"):
     cls_name = cls.get("name", "").rsplit(".", 1)[-1]
     for m in cls.iter("test-method"):
         status = m.get("status", "?")
+        if m.get("retried") == "true":
+            status = "RETRY"
         name = f"{cls_name}.{m.get('name')}"
         is_config = m.get("is-config") == "true"
         if is_config and status == "PASS":
@@ -35,12 +38,12 @@ for cls in root.iter("class"):
 
 lines = [
     "## Cleartrip UI test results",
-    f"**{counts['PASS']} passed · {counts['FAIL']} failed · {counts['SKIP']} skipped**",
+    f"**{counts['PASS']} passed · {counts['FAIL']} failed · {counts['SKIP']} skipped · {counts['RETRY']} retried**",
     "",
     "| | Test | Time (s) | Error |",
     "|---|---|---|---|",
 ]
-order = {"FAIL": 0, "SKIP": 1, "PASS": 2}
+order = {"FAIL": 0, "RETRY": 1, "SKIP": 2, "PASS": 3}
 for status, label, ms, msg in sorted(rows, key=lambda r: (order.get(r[0], 3), r[1])):
     err = msg.replace("|", "\\|")
     lines.append(f"| {icon.get(status, status)} | {label} | {int(ms) / 1000:.1f} | {err} |")
