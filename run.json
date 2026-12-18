@@ -1,0 +1,27 @@
+{
+  "run_number": "29",
+  "run_url": "https://github.com/Ghanshyam-Thacker-Simform/cleartrip-selenium-automation/actions/runs/50249569600",
+  "commit": "0b81245",
+  "event": "schedule",
+  "finished_at": "2026-12-18T07:44:47+00:00",
+  "stages": [
+    {
+      "id": "secrets",
+      "label": "\ud83d\udd11 Secret scan",
+      "guards": "Gitleaks: no secrets anywhere in git history",
+      "result": "success"
+    },
+    {
+      "id": "sast",
+      "label": "\ud83e\udde0 SAST",
+      "guards": "CodeQL: no high/critical security issues in our Java code",
+      "result": "success"
+    },
+    {
+      "id": "ui-tests",
+      "label": "\ud83e\uddea UI tests",
+      "guards": "Selenium + TestNG against cleartrip.com",
+      "result": "failure"
+    }
+  ]
+}
