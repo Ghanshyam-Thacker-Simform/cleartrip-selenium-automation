@@ -1,0 +1,1 @@
+{"id":"1b798f9a952e48e62ad591c0ffbe8cbd.d41d8cd98f00b204e9800998ecf8427e","fullName":"com.cleartrip.testCases.validationTests.FlightValidationTest.tcCrit03_pastDeparture","name":"TC_CRIT_03: past departure date is not selectable","status":"passed","testResultsByEnv":{"default":"f8fa789c649170dddefe46f6eea83cd2"}}

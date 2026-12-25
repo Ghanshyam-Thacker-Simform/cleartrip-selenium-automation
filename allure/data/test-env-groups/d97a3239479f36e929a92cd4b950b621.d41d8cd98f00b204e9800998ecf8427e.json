@@ -1,0 +1,1 @@
+{"id":"d97a3239479f36e929a92cd4b950b621.d41d8cd98f00b204e9800998ecf8427e","fullName":"com.cleartrip.testCases.validationTests.FlightValidationTest.tcCrit01_sameOriginAndDestination","name":"TC_CRIT_01: same origin and destination is blocked with a message","status":"passed","testResultsByEnv":{"default":"d8b268a5801be8fa2b5d9fd65a030d14"}}
