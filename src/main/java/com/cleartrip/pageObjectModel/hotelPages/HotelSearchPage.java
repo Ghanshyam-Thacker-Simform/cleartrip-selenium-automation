@@ -77,6 +77,10 @@ public class HotelSearchPage extends BasePage {
         click(SEARCH_BUTTON);
     }
 
+    public boolean isFormShown() {
+        return isPresent(LOCATION, 10);
+    }
+
     public boolean isOnSearchPage() {
         return !currentUrl().contains("/hotels/results");
     }

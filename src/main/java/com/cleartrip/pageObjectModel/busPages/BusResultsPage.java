@@ -12,6 +12,8 @@ public class BusResultsPage extends BasePage {
     private static final By SELECT_SEAT = By.xpath("//button[.//h4[normalize-space()='Select seat']]");
     private static final By FIRST_BUS_SEATS = By.xpath("(//button[.//h4[normalize-space()='Select seat']])[1]/following-sibling::p");
     private static final By FARE = By.xpath("//h2[starts-with(normalize-space(),'₹')]");
+    private static final By OPERATOR_OPTION = By.xpath("(//h4[normalize-space()='Bus operator']/parent::div//div[contains(@class,'truncate')]/div)[1]");
+    private static final By CARD_OPERATOR = By.xpath("//div[contains(@class,'tupple')]/div[1]/div[1]/p[1]");
     // each card shows departure then arrival time
     private static final By TIMES = By.xpath("//p[contains(@class,'fs-20') and contains(.,':')]");
 
@@ -73,5 +75,22 @@ public class BusResultsPage extends BasePage {
     public void clickDateTab(LocalDate date) {
         click(By.xpath("//*[@data-testid='date-tabs']//*[@data-testid='date-val'][normalize-space()='"
                 + DateHelper.DATE_TAB.format(date) + "']"));
+    }
+
+    public String firstOperatorOption() {
+        return text(OPERATOR_OPTION);
+    }
+
+    @Step("Tick or untick the first bus operator")
+    public BusResultsPage toggleFirstOperator() {
+        scrollIntoView(visible(OPERATOR_OPTION));
+        int before = foundCount();
+        click(OPERATOR_OPTION);
+        wait.until(d -> foundCount() != before);
+        return this;
+    }
+
+    public List<String> visibleOperators() {
+        return all(CARD_OPERATOR).stream().map(e -> e.getText().trim()).distinct().toList();
     }
 }

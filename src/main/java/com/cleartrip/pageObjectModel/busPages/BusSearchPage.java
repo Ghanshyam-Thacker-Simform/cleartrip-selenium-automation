@@ -11,6 +11,7 @@ import java.util.*;
 public class BusSearchPage extends BasePage {
     private static final By FROM = By.id("departure");
     private static final By TO = By.id("arrival");
+    private static final By SWAP = By.xpath("//input[@id='departure']/ancestor::div[contains(@class,'field-1')]/following-sibling::div[1]//*[name()='svg']");
     private static final By DATE = By.xpath("//button[normalize-space()='Search Buses']/preceding::p[contains(@class,'ml-4')][1]");
     private static final By NEXT_MONTH = By.cssSelector(".rdp [data-testid='rightArrow']");
     private static final By SEARCH_BUTTON = By.xpath("//button[normalize-space()='Search Buses']");
@@ -41,6 +42,20 @@ public class BusSearchPage extends BasePage {
         return this;
     }
 
+    @Step("Swap Leaving from and Going to")
+    public BusSearchPage swapCities() {
+        click(SWAP);
+        return this;
+    }
+
+    public String fromValue() {
+        return visible(FROM).getAttribute("value");
+    }
+
+    public String toValue() {
+        return visible(TO).getAttribute("value");
+    }
+
     @Step("Pick journey date {date}")
     public BusSearchPage pickDate(LocalDate date) {
         click(DATE);
@@ -56,6 +71,10 @@ public class BusSearchPage extends BasePage {
     @Step("Click Search Buses")
     public void clickSearch() {
         click(SEARCH_BUTTON);
+    }
+
+    public boolean isFormShown() {
+        return isPresent(FROM, 10) && isPresent(TO, 5);
     }
 
     public boolean isOnSearchPage() {

@@ -4,10 +4,14 @@ import com.cleartrip.pageObjectModel.basePage.*;
 import io.qameta.allure.*;
 import org.openqa.selenium.*;
 import java.util.*;
+import java.util.regex.*;
 
 public class HotelResultsPage extends BasePage {
     private static final By HEADING = By.xpath("//h1[starts-with(normalize-space(),'Showing hotels')]");
     private static final By HOTEL_LINK = By.cssSelector("a[href*='/hotels/details/']");
+    private static final By CLEAR_ALL = By.xpath("//p[normalize-space()='Clear all']");
+    // card text runs together, e.g. "Varanda Do Mar4.34-star Hotel": score 4.3, then 4-star
+    private static final Pattern RATING = Pattern.compile("(\\d\\.\\d)\\d-star");
     // skips sponsored "Deal of the day" and "Top picks" cards (they ignore the filters) and the unfiltered
     // "Other hotels near ..." list at the end
     private static final String MATCHING_HOTELS_SCRIPT =
@@ -41,7 +45,7 @@ public class HotelResultsPage extends BasePage {
 
     @Step("Wait until the URL has {name}={value}")
     public HotelResultsPage waitForUrlParam(String name, String value) {
-        wait.until(d -> value.equals(urlParam(name)));
+        wait.until(d -> Objects.equals(value, urlParam(name)));
         return waitForResults();
     }
 
@@ -60,5 +64,35 @@ public class HotelResultsPage extends BasePage {
 
     public boolean headerContains(String text) {
         return isPresent(By.xpath("//*[contains(normalize-space(text()),'" + text + "')]"), 5);
+    }
+
+    // guest scores (e.g. 4.3) of the hotels that match the filters; new hotels have no score yet
+    public List<Double> guestRatings() {
+        return matchingHotelTexts().stream().map(RATING::matcher).filter(Matcher::find)
+                .map(m -> Double.parseDouble(m.group(1))).toList();
+    }
+
+    @Step("Clear all filters")
+    public HotelResultsPage clearAllFilters() {
+        click(CLEAR_ALL);
+        return this;
+    }
+
+    public String hotelCardText(int index) {
+        return all(HOTEL_LINK).get(index).getAttribute("textContent");
+    }
+
+    // the details page opens in a new tab
+    @Step("Open hotel number {index} in the list")
+    public HotelDetailsPage openHotel(int index) {
+        Set<String> before = driver.getWindowHandles();
+        WebElement card = all(HOTEL_LINK).get(index);
+        scrollIntoView(card);
+        card.click();
+        wait.until(d -> d.getWindowHandles().size() > before.size());
+        for (String window : driver.getWindowHandles()) {
+            if (!before.contains(window)) driver.switchTo().window(window);
+        }
+        return new HotelDetailsPage(driver).waitForRooms();
     }
 }

@@ -6,7 +6,7 @@ import java.io.*;
 public record TestData(FlightData flight, HotelData hotel, BusData bus) {
 
     public record FlightData(String fromQuery, String fromCode, String toQuery, String toCode,
-                             int departureDaysFromToday, int returnDaysFromToday) {}
+                             int returnDaysFromToday) {}
 
     public record HotelData(String locationQuery, String locationOption, int checkInDaysFromToday) {}
 

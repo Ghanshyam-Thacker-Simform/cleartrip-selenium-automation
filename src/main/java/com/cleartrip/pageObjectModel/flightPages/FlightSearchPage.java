@@ -27,7 +27,6 @@ public class FlightSearchPage extends BasePage {
     private static final By SEARCH_BUTTON = By.xpath("//button[.//h4[normalize-space()='Search Flights' or normalize-space()='Explore']]");
     private static final By PASSENGER_SUMMARY = By.cssSelector("[data-testid='paxClassContainerId']");
     private static final By SAME_CITY_ERROR = By.xpath("//*[contains(normalize-space(text()),'cannot be same')]");
-    private static final By PAGE_TITLE = By.tagName("h1");
 
     public enum PassengerType {
         ADULTS("Adults"), CHILDREN("Children"), INFANTS("Infants");
@@ -105,14 +104,6 @@ public class FlightSearchPage extends BasePage {
         return this;
     }
 
-    @Step("Pick return date {date}")
-    public FlightSearchPage pickReturnDate(LocalDate date) {
-        openReturnCalendar();
-        showMonth(date);
-        click(dayCell(date));
-        return this;
-    }
-
     @Step("Open the departure calendar")
     public void openDepartureCalendar() {
         click(DEPART_DATE);
@@ -136,10 +127,6 @@ public class FlightSearchPage extends BasePage {
         return this;
     }
 
-    public String passengerSummary() {
-        return text(PASSENGER_SUMMARY);
-    }
-
     @Step("Add one {type}")
     public FlightSearchPage addPassenger(PassengerType type) {
         click(plusButton(type));
@@ -158,18 +145,6 @@ public class FlightSearchPage extends BasePage {
         return visible(minusButton(type)).isEnabled();
     }
 
-    @Step("Choose cabin class {cabin}")
-    public FlightSearchPage selectCabin(String cabin) {
-        click(By.xpath("//p[normalize-space()='" + cabin + "']"));
-        return this;
-    }
-
-    @Step("Close the travellers and class selector")
-    public FlightSearchPage closePassengerSelector() {
-        click(PAGE_TITLE);
-        return this;
-    }
-
     @Step("Click Search Flights")
     public void clickSearch() {
         click(SEARCH_BUTTON);
@@ -181,6 +156,10 @@ public class FlightSearchPage extends BasePage {
 
     public boolean isSameCityErrorShown() {
         return isPresent(SAME_CITY_ERROR, 5);
+    }
+
+    public boolean isFormShown() {
+        return isPresent(FROM, 10) && isPresent(TO, 5);
     }
 
     public boolean isOnSearchPage() {

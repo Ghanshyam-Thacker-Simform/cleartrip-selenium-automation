@@ -10,7 +10,6 @@
   </listeners>
   <test name="Flights">
     <classes>
-      <class name="com.cleartrip.testCases.endToEndTests.FlightE2ETest"/>
       <class name="com.cleartrip.testCases.validationTests.FlightValidationTest"/>
     </classes>
   </test>

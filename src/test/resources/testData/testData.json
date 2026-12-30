@@ -4,7 +4,6 @@
     "fromCode": "BOM",
     "toQuery": "Delhi",
     "toCode": "DEL",
-    "departureDaysFromToday": 30,
     "returnDaysFromToday": 34
   },
   "hotel": {

@@ -61,4 +61,32 @@ public class BusE2ETest extends BaseTest {
         results.waitForResults();
         assertEquals(results.urlParam("journeyDate"), nextDay.toString());
     }
+
+    @Severity(SeverityLevel.NORMAL)
+    @Test(description = "TC_E2E_14: swap the cities and search the return trip")
+    public void tcE2E14_swapCitiesForReturnTrip() {
+        BusSearchPage search = new BusSearchPage(driver).open().setFrom(bus.from()).setTo(bus.to()).swapCities();
+        assertEquals(search.fromValue(), bus.to());
+        assertEquals(search.toValue(), bus.from());
+
+        search.pickDate(journeyDate).clickSearch();
+        BusResultsPage results = new BusResultsPage(driver).waitForResults();
+        assertEquals(results.urlParam("fromCityName"), bus.to());
+        assertEquals(results.urlParam("toCityName"), bus.from());
+    }
+
+    @Severity(SeverityLevel.NORMAL)
+    @Test(description = "TC_E2E_15: filter by bus operator, then remove the filter")
+    public void tcE2E15_operatorFilter() {
+        BusResultsPage results = search();
+        int allBuses = results.foundCount();
+        String operator = results.firstOperatorOption();
+
+        results.toggleFirstOperator().waitForResults();
+        assertTrue(results.foundCount() < allBuses, "the filter should reduce the list");
+        assertEquals(results.visibleOperators(), List.of(operator));
+
+        results.toggleFirstOperator().waitForResults();
+        assertEquals(results.foundCount(), allBuses, "removing the filter should bring every bus back");
+    }
 }
