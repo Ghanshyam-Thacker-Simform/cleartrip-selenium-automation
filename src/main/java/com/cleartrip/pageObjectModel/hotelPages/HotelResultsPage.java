@@ -78,21 +78,30 @@ public class HotelResultsPage extends BasePage {
         return this;
     }
 
-    public String hotelCardText(int index) {
-        return all(HOTEL_LINK).get(index).getAttribute("textContent");
+    // the list is redrawn while results load, so hotels are identified by their link, never by a kept element
+    public String hotelLink(int index) {
+        return wait.until(d -> (String) runScript(
+                "const card = document.querySelectorAll(\"a[href*='/hotels/details/']\")[arguments[0]];"
+                + "return card ? card.getAttribute('href') : null;", index));
+    }
+
+    public String hotelCardText(String link) {
+        return wait.until(d -> d.findElement(hotelCard(link)).getAttribute("textContent"));
     }
 
     // the details page opens in a new tab
-    @Step("Open hotel number {index} in the list")
-    public HotelDetailsPage openHotel(int index) {
+    @Step("Open hotel {link}")
+    public HotelDetailsPage openHotel(String link) {
         Set<String> before = driver.getWindowHandles();
-        WebElement card = all(HOTEL_LINK).get(index);
-        scrollIntoView(card);
-        card.click();
+        click(hotelCard(link));
         wait.until(d -> d.getWindowHandles().size() > before.size());
         for (String window : driver.getWindowHandles()) {
             if (!before.contains(window)) driver.switchTo().window(window);
         }
         return new HotelDetailsPage(driver).waitForRooms();
+    }
+
+    private static By hotelCard(String link) {
+        return By.cssSelector("a[href=\"" + link + "\"]");
     }
 }

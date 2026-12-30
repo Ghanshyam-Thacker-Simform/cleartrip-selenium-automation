@@ -76,9 +76,10 @@ public class HotelE2ETest extends BaseTest {
     @Test(description = "TC_E2E_11: open a hotel from the results and see its rooms")
     public void tcE2E11_openHotelDetails() {
         HotelResultsPage results = searchOneNight();
-        String card = results.hotelCardText(0);
+        String link = results.hotelLink(0);
+        String card = results.hotelCardText(link);
 
-        HotelDetailsPage details = results.openHotel(0);
+        HotelDetailsPage details = results.openHotel(link);
         assertTrue(card.contains(details.hotelName()), "opened '" + details.hotelName() + "' from card: " + card);
         assertTrue(details.headerShowsDate(checkIn), "check-in date should carry over");
         assertTrue(details.headerShowsDate(checkIn.plusDays(1)), "check-out date should carry over");
@@ -95,7 +96,7 @@ public class HotelE2ETest extends BaseTest {
         // not every hotel sells both kinds of plan, so take the first of the top five that does
         for (int i = 0; i < 5 && details == null; i++) {
             driver.switchTo().window(resultsTab);
-            HotelDetailsPage candidate = results.openHotel(i);
+            HotelDetailsPage candidate = results.openHotel(results.hotelLink(i));
             if (candidate.hasBreakfastFilter() && candidate.hasPlanWithoutMeals()) details = candidate;
         }
         assertNotNull(details, "none of the first five hotels has plans both with and without breakfast");
