@@ -3,18 +3,19 @@ package com.cleartrip.testData;
 import com.fasterxml.jackson.databind.*;
 import java.io.*;
 
-public record TestData(FlightData flight, HotelData hotel, BusData bus) {
+/** Raw values from testData.json. Package-private: tests go through TestDataFactory. */
+record TestData(FlightData flight, HotelData hotel, BusData bus) {
 
-    public record FlightData(String fromQuery, String fromCode, String toQuery, String toCode,
-                             int returnDaysFromToday) {}
+    record FlightData(String fromQuery, String fromCode, String toQuery, String toCode,
+                             int departureDaysFromToday, String unknownAirport) {}
 
-    public record HotelData(String locationQuery, String locationOption, int checkInDaysFromToday) {}
+    record HotelData(String locationQuery, String locationOption, int checkInDaysFromToday) {}
 
-    public record BusData(String from, String to, int journeyDaysFromToday) {}
+    record BusData(String from, String to, int journeyDaysFromToday) {}
 
     private static TestData data;
 
-    public static synchronized TestData load() {
+    static synchronized TestData load() {
         if (data == null) {
             try (InputStream in = TestData.class.getResourceAsStream("/testData/testData.json")) {
                 data = new ObjectMapper().readValue(in, TestData.class);

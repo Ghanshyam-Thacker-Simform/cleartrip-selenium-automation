@@ -1,7 +1,7 @@
 package com.cleartrip.testCases.endToEndTests;
 
 import com.cleartrip.pageObjectModel.busPages.*;
-import com.cleartrip.testData.TestData.*;
+import com.cleartrip.testData.*;
 import com.cleartrip.testFixtures.*;
 import io.qameta.allure.*;
 import org.testng.annotations.*;
@@ -9,7 +9,7 @@ import java.time.*;
 import java.time.format.*;
 import java.util.*;
 
-import static com.cleartrip.testHelpers.DateHelper.*;
+import static com.cleartrip.testData.TestDataFactory.*;
 import static org.testng.Assert.*;
 
 @Feature("Buses")
@@ -17,21 +17,19 @@ import static org.testng.Assert.*;
 public class BusE2ETest extends BaseTest {
     private static final DateTimeFormatter BUS_TIME = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH);
 
-    private final BusData bus = testData.bus();
-    private final LocalDate journeyDate = daysFromToday(bus.journeyDaysFromToday());
-
-    private BusResultsPage search() {
-        new BusSearchPage(driver).open().setFrom(bus.from()).setTo(bus.to()).pickDate(journeyDate).clickSearch();
+    private BusResultsPage search(BusTrip trip) {
+        new BusSearchPage(driver).open().setFrom(trip.from()).setTo(trip.to()).pickDate(trip.date()).clickSearch();
         return new BusResultsPage(driver).waitForResults();
     }
 
     @Severity(SeverityLevel.NORMAL)
     @Test(description = "TC_E2E_06: Mumbai -> Pune, AC + Sleeper, Cheapest, Select seat")
     public void tcE2E06_searchFilterSortAndSelectSeat() {
-        BusResultsPage results = search();
-        assertEquals(results.urlParam("fromCityName"), bus.from());
-        assertEquals(results.urlParam("toCityName"), bus.to());
-        assertEquals(results.urlParam("journeyDate"), journeyDate.toString());
+        BusTrip trip = busTrip();
+        BusResultsPage results = search(trip);
+        assertEquals(results.urlParam("fromCityName"), trip.from());
+        assertEquals(results.urlParam("toCityName"), trip.to());
+        assertEquals(results.urlParam("journeyDate"), trip.date().toString());
 
         int allBuses = results.foundCount();
         results.applyFilter("AC").applyFilter("Sleeper").waitForResults();
@@ -49,14 +47,15 @@ public class BusE2ETest extends BaseTest {
     @Severity(SeverityLevel.NORMAL)
     @Test(description = "TC_E2E_07: departure-time filter and date tab")
     public void tcE2E07_departureWindowAndDateTab() {
-        BusResultsPage results = search();
+        BusTrip trip = busTrip();
+        BusResultsPage results = search(trip);
 
         results.applyDepartureWindow("6PM - 12AM").waitForResults();
         for (String time : results.visibleDepartureTimes()) {
             assertTrue(LocalTime.parse(time.toUpperCase(), BUS_TIME).getHour() >= 18, "departs outside 6PM-12AM: " + time);
         }
 
-        LocalDate nextDay = journeyDate.plusDays(1);
+        LocalDate nextDay = trip.date().plusDays(1);
         results.clickDateTab(nextDay);
         results.waitForResults();
         assertEquals(results.urlParam("journeyDate"), nextDay.toString());
@@ -65,20 +64,22 @@ public class BusE2ETest extends BaseTest {
     @Severity(SeverityLevel.NORMAL)
     @Test(description = "TC_E2E_08: swap the cities and search the return trip")
     public void tcE2E08_swapCitiesForReturnTrip() {
-        BusSearchPage search = new BusSearchPage(driver).open().setFrom(bus.from()).setTo(bus.to()).swapCities();
-        assertEquals(search.fromValue(), bus.to());
-        assertEquals(search.toValue(), bus.from());
+        BusTrip trip = busTrip();
+        BusTrip returnTrip = trip.reversed();
+        BusSearchPage search = new BusSearchPage(driver).open().setFrom(trip.from()).setTo(trip.to()).swapCities();
+        assertEquals(search.fromValue(), returnTrip.from());
+        assertEquals(search.toValue(), returnTrip.to());
 
-        search.pickDate(journeyDate).clickSearch();
+        search.pickDate(returnTrip.date()).clickSearch();
         BusResultsPage results = new BusResultsPage(driver).waitForResults();
-        assertEquals(results.urlParam("fromCityName"), bus.to());
-        assertEquals(results.urlParam("toCityName"), bus.from());
+        assertEquals(results.urlParam("fromCityName"), returnTrip.from());
+        assertEquals(results.urlParam("toCityName"), returnTrip.to());
     }
 
     @Severity(SeverityLevel.NORMAL)
     @Test(description = "TC_E2E_09: filter by bus operator, then remove the filter")
     public void tcE2E09_operatorFilter() {
-        BusResultsPage results = search();
+        BusResultsPage results = search(busTrip());
         int allBuses = results.foundCount();
         String operator = results.firstOperatorOption();
 

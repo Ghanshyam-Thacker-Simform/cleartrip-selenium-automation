@@ -20,8 +20,8 @@ Needs JDK 17+ and Maven. Selenium Manager downloads the matching driver. If a st
 refuses the session, `DriverFactory` retries once with `--skip-driver-in-path` so Selenium Manager's driver is used.
 
 Config precedence: `-Dkey=value` > env var (`BASE_URL`, `HEADLESS`, ...) > `config.properties`.
-Test inputs (cities, airport codes, day offsets) live in `src/test/resources/testData/testData.json`;
-travel dates are counted from today, so they never go stale.
+Tests get their data from `TestDataFactory` (e.g. `oneNightStay()`, `busTrip()`), which reads cities, airport codes and
+day offsets from `src/test/resources/testData/testData.json`. Travel dates are counted from today, so they never go stale.
 
 ## CI pipeline (`.github/workflows/ci.yml`)
 Runs on push to `main`, pull requests, weekdays 02:00 UTC and manually (browser/suite inputs).
@@ -61,7 +61,7 @@ src/test/java/com/cleartrip/
     validationTests/ Flight, Hotel and Bus negative cases
   testFixtures/      BaseTest (browser per test)
   testHooks/         TestListener (failure evidence, Allure environment)
-  testData/          TestData (loads testData.json)
+  testData/          TestDataFactory (builds HotelStay, BusTrip, FlightTrip), TestData (loads testData.json)
 src/test/resources/  testng.xml, testData/testData.json
 automationScripts/   CI summaries and security dashboard
 ```

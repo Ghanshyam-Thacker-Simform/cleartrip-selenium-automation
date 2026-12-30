@@ -2,26 +2,27 @@ package com.cleartrip.testCases.validationTests;
 
 import com.cleartrip.pageObjectModel.flightPages.*;
 import com.cleartrip.pageObjectModel.flightPages.FlightSearchPage.*;
-import com.cleartrip.testData.TestData.*;
+import com.cleartrip.testData.*;
 import com.cleartrip.testFixtures.*;
 import io.qameta.allure.*;
 import org.testng.annotations.*;
 import java.time.*;
 
+import static com.cleartrip.testData.TestDataFactory.*;
 import static com.cleartrip.testHelpers.DateHelper.*;
 import static org.testng.Assert.*;
 
 @Feature("Flights")
 @Story("Validation rules (negative cases)")
 public class FlightValidationTest extends BaseTest {
-    private final FlightData flight = testData.flight();
 
     @Severity(SeverityLevel.CRITICAL)
     @Test(description = "TC_CRIT_01: same origin and destination is blocked with a message")
     public void tcCrit01_sameOriginAndDestination() {
+        FlightTrip trip = sameAirportFlightTrip();
         FlightSearchPage search = new FlightSearchPage(driver).open().selectOneWay()
-                .setFrom(flight.fromQuery(), flight.fromCode())
-                .setTo(flight.fromQuery(), flight.fromCode());
+                .setFrom(trip.fromQuery(), trip.fromCode())
+                .setTo(trip.toQuery(), trip.toCode());
         search.clickSearch();
 
         assertTrue(search.isSameCityErrorShown(), "'cannot be same' message should be shown");
@@ -31,10 +32,11 @@ public class FlightValidationTest extends BaseTest {
     @Severity(SeverityLevel.CRITICAL)
     @Test(description = "TC_CRIT_02: return date before departure is not selectable")
     public void tcCrit02_returnBeforeDeparture() {
-        LocalDate departure = daysFromToday(flight.returnDaysFromToday());
+        FlightTrip trip = flightTrip();
+        LocalDate departure = trip.departure();
         FlightSearchPage search = new FlightSearchPage(driver).open().selectRoundTrip()
-                .setFrom(flight.fromQuery(), flight.fromCode())
-                .setTo(flight.toQuery(), flight.toCode())
+                .setFrom(trip.fromQuery(), trip.fromCode())
+                .setTo(trip.toQuery(), trip.toCode())
                 .pickDepartureDate(departure);
         search.openReturnCalendar();
 
@@ -82,9 +84,10 @@ public class FlightValidationTest extends BaseTest {
     @Severity(SeverityLevel.MINOR)
     @Test(description = "TC_CRIT_06: swap exchanges From and To")
     public void tcCrit06_swapAirports() {
+        FlightTrip trip = flightTrip();
         FlightSearchPage search = new FlightSearchPage(driver).open().selectOneWay()
-                .setFrom(flight.fromQuery(), flight.fromCode())
-                .setTo(flight.toQuery(), flight.toCode());
+                .setFrom(trip.fromQuery(), trip.fromCode())
+                .setTo(trip.toQuery(), trip.toCode());
         String from = search.fromValue();
         String to = search.toValue();
 
@@ -97,6 +100,6 @@ public class FlightValidationTest extends BaseTest {
     @Test(description = "TC_CRIT_07: gibberish airport text yields no suggestions")
     public void tcCrit07_invalidAirportText() {
         FlightSearchPage search = new FlightSearchPage(driver).open();
-        assertFalse(search.suggestionsOfferedFor("zzzzqq"), "no suggestion expected for gibberish");
+        assertFalse(search.suggestionsOfferedFor(unknownAirport()), "no suggestion expected for gibberish");
     }
 }

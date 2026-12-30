@@ -4,7 +4,8 @@
     "fromCode": "BOM",
     "toQuery": "Delhi",
     "toCode": "DEL",
-    "returnDaysFromToday": 34
+    "departureDaysFromToday": 34,
+    "unknownAirport": "zzzzqq"
   },
   "hotel": {
     "locationQuery": "Goa",
