@@ -26,8 +26,8 @@ public class BusE2ETest extends BaseTest {
     }
 
     @Severity(SeverityLevel.NORMAL)
-    @Test(description = "TC_E2E_08: Mumbai -> Pune, AC + Sleeper, Cheapest, Select seat")
-    public void tcE2E08_searchFilterSortAndSelectSeat() {
+    @Test(description = "TC_E2E_06: Mumbai -> Pune, AC + Sleeper, Cheapest, Select seat")
+    public void tcE2E06_searchFilterSortAndSelectSeat() {
         BusResultsPage results = search();
         assertEquals(results.urlParam("fromCityName"), bus.from());
         assertEquals(results.urlParam("toCityName"), bus.to());
@@ -47,8 +47,8 @@ public class BusE2ETest extends BaseTest {
     }
 
     @Severity(SeverityLevel.NORMAL)
-    @Test(description = "TC_E2E_09: departure-time filter and date tab")
-    public void tcE2E09_departureWindowAndDateTab() {
+    @Test(description = "TC_E2E_07: departure-time filter and date tab")
+    public void tcE2E07_departureWindowAndDateTab() {
         BusResultsPage results = search();
 
         results.applyDepartureWindow("6PM - 12AM").waitForResults();
@@ -63,8 +63,8 @@ public class BusE2ETest extends BaseTest {
     }
 
     @Severity(SeverityLevel.NORMAL)
-    @Test(description = "TC_E2E_14: swap the cities and search the return trip")
-    public void tcE2E14_swapCitiesForReturnTrip() {
+    @Test(description = "TC_E2E_08: swap the cities and search the return trip")
+    public void tcE2E08_swapCitiesForReturnTrip() {
         BusSearchPage search = new BusSearchPage(driver).open().setFrom(bus.from()).setTo(bus.to()).swapCities();
         assertEquals(search.fromValue(), bus.to());
         assertEquals(search.toValue(), bus.from());
@@ -76,8 +76,8 @@ public class BusE2ETest extends BaseTest {
     }
 
     @Severity(SeverityLevel.NORMAL)
-    @Test(description = "TC_E2E_15: filter by bus operator, then remove the filter")
-    public void tcE2E15_operatorFilter() {
+    @Test(description = "TC_E2E_09: filter by bus operator, then remove the filter")
+    public void tcE2E09_operatorFilter() {
         BusResultsPage results = search();
         int allBuses = results.foundCount();
         String operator = results.firstOperatorOption();

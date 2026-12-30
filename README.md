@@ -12,7 +12,7 @@ in a browser; once the pipeline has run on `main` it is also the home page of th
 mvn test                       # visible Chrome
 mvn test -Dheadless=true       # headless (what CI uses)
 mvn test -Dbrowser=firefox     # or edge
-mvn test -Dtest='HotelE2ETest#tcE2E11*'   # one test
+mvn test -Dtest='HotelE2ETest#tcE2E03*'   # one test
 mvn allure:serve               # build and open the Allure report
 mvn allure:report              # static report in target/site/allure-maven-plugin
 ```

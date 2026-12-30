@@ -18,8 +18,8 @@ public class HotelE2ETest extends BaseTest {
     private final LocalDate checkIn = daysFromToday(hotel.checkInDaysFromToday());
 
     @Severity(SeverityLevel.CRITICAL)
-    @Test(description = "TC_E2E_06: search hotels in Panaji and filter by star category")
-    public void tcE2E06_searchAndFilterByStars() {
+    @Test(description = "TC_E2E_01: search hotels in Panaji and filter by star category")
+    public void tcE2E01_searchAndFilterByStars() {
         LocalDate checkOut = checkIn.plusDays(1);
         new HotelSearchPage(driver).open()
                 .setLocation(hotel.locationQuery(), hotel.locationOption())
@@ -43,8 +43,8 @@ public class HotelE2ETest extends BaseTest {
     }
 
     @Severity(SeverityLevel.NORMAL)
-    @Test(description = "TC_E2E_07: 2 rooms, 4 adults, 3 nights, sort by price")
-    public void tcE2E07_multiRoomLongerStay() {
+    @Test(description = "TC_E2E_02: 2 rooms, 4 adults, 3 nights, sort by price")
+    public void tcE2E02_multiRoomLongerStay() {
         LocalDate checkOut = checkIn.plusDays(3);
         HotelSearchPage search = new HotelSearchPage(driver).open()
                 .setLocation(hotel.locationQuery(), hotel.locationOption())
@@ -73,8 +73,8 @@ public class HotelE2ETest extends BaseTest {
     }
 
     @Severity(SeverityLevel.CRITICAL)
-    @Test(description = "TC_E2E_11: open a hotel from the results and see its rooms")
-    public void tcE2E11_openHotelDetails() {
+    @Test(description = "TC_E2E_03: open a hotel from the results and see its rooms")
+    public void tcE2E03_openHotelDetails() {
         HotelResultsPage results = searchOneNight();
         String link = results.hotelLink(0);
         String card = results.hotelCardText(link);
@@ -88,8 +88,8 @@ public class HotelE2ETest extends BaseTest {
     }
 
     @Severity(SeverityLevel.NORMAL)
-    @Test(description = "TC_E2E_12: filter a hotel's rooms by free breakfast")
-    public void tcE2E12_filterRoomsByBreakfast() {
+    @Test(description = "TC_E2E_04: filter a hotel's rooms by free breakfast")
+    public void tcE2E04_filterRoomsByBreakfast() {
         HotelResultsPage results = searchOneNight();
         String resultsTab = driver.getWindowHandle();
         HotelDetailsPage details = null;
@@ -109,8 +109,8 @@ public class HotelE2ETest extends BaseTest {
     }
 
     @Severity(SeverityLevel.NORMAL)
-    @Test(description = "TC_E2E_13: guest rating filter, then clear all filters")
-    public void tcE2E13_guestRatingAndClearFilters() {
+    @Test(description = "TC_E2E_05: guest rating filter, then clear all filters")
+    public void tcE2E05_guestRatingAndClearFilters() {
         HotelResultsPage results = searchOneNight();
         results.openChip("Guest ratings").chooseOption("4 & above");
         results.waitForUrlParam("taStarRating", "4-5");
