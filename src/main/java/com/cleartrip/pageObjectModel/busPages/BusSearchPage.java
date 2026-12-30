@@ -12,7 +12,7 @@ public class BusSearchPage extends BasePage {
     private static final By FROM = By.id("departure");
     private static final By TO = By.id("arrival");
     private static final By DATE = By.xpath("//button[normalize-space()='Search Buses']/preceding::p[contains(@class,'ml-4')][1]");
-    private static final By NEXT_MONTH = By.xpath("//h3[string-length(normalize-space())>8]/parent::div/following-sibling::div[1]");
+    private static final By NEXT_MONTH = By.cssSelector(".rdp [data-testid='rightArrow']");
     private static final By SEARCH_BUTTON = By.xpath("//button[normalize-space()='Search Buses']");
     private static final DateTimeFormatter MONTH_HEADING = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
 

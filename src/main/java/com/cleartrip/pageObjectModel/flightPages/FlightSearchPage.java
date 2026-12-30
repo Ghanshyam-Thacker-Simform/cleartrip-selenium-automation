@@ -5,7 +5,9 @@ import com.cleartrip.sharedUtilities.*;
 import com.cleartrip.testHelpers.*;
 import io.qameta.allure.*;
 import org.openqa.selenium.*;
+import org.openqa.selenium.support.ui.*;
 import java.time.*;
+import java.time.format.*;
 import java.util.*;
 
 public class FlightSearchPage extends BasePage {
@@ -17,6 +19,10 @@ public class FlightSearchPage extends BasePage {
     private static final By DEPART_DATE = By.cssSelector("[data-testid='dateSelectOnward']");
     private static final By RETURN_DATE = By.cssSelector("[data-testid='dateSelectReturn']");
     private static final By ANY_DAY = By.cssSelector("div.DayPicker-Day");
+    private static final By MONTH_CAPTION = By.cssSelector("div.DayPicker-Caption");
+    private static final By PREVIOUS_MONTH = By.cssSelector(".DayPicker [data-testid='leftArrow']");
+    private static final By NEXT_MONTH = By.cssSelector(".DayPicker [data-testid='rightArrow']");
+    private static final DateTimeFormatter MONTH_HEADING = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH);
     private static final By ANY_SUGGESTION = By.xpath("//li[.//p[contains(., '(')]]");
     private static final By SEARCH_BUTTON = By.xpath("//button[.//h4[normalize-space()='Search Flights' or normalize-space()='Explore']]");
     private static final By PASSENGER_SUMMARY = By.cssSelector("[data-testid='paxClassContainerId']");
@@ -94,6 +100,7 @@ public class FlightSearchPage extends BasePage {
     @Step("Pick departure date {date}")
     public FlightSearchPage pickDepartureDate(LocalDate date) {
         click(DEPART_DATE);
+        showMonth(date);
         click(dayCell(date));
         return this;
     }
@@ -101,6 +108,7 @@ public class FlightSearchPage extends BasePage {
     @Step("Pick return date {date}")
     public FlightSearchPage pickReturnDate(LocalDate date) {
         openReturnCalendar();
+        showMonth(date);
         click(dayCell(date));
         return this;
     }
@@ -117,7 +125,7 @@ public class FlightSearchPage extends BasePage {
 
     @Step("Check whether {date} can be selected")
     public boolean isDaySelectable(LocalDate date) {
-        visible(ANY_DAY);
+        showMonth(date);
         List<WebElement> cells = all(dayCell(date));
         return !cells.isEmpty() && !"true".equals(cells.get(0).getAttribute("aria-disabled"));
     }
@@ -181,6 +189,26 @@ public class FlightSearchPage extends BasePage {
 
     public boolean isOnExplorePage() {
         return currentUrl().contains("/flights/explore");
+    }
+
+    // The calendar shows two months and may open on a later one than today's, so page to the month of the date.
+    // Stops quietly if the calendar will not go further (e.g. no months before the current one).
+    private void showMonth(LocalDate date) {
+        YearMonth target = YearMonth.from(date);
+        for (int i = 0; i < 12; i++) {
+            String firstCaption = text(MONTH_CAPTION);
+            YearMonth first = YearMonth.parse(firstCaption, MONTH_HEADING);
+            YearMonth last = first.plusMonths(all(MONTH_CAPTION).size() - 1);
+            if (!target.isBefore(first) && !target.isAfter(last)) return;
+            By arrow = target.isBefore(first) ? PREVIOUS_MONTH : NEXT_MONTH;
+            if (!isPresent(arrow, 1)) return;
+            click(arrow);
+            try {
+                new WebDriverWait(driver, Duration.ofSeconds(2)).until(d -> !firstCaption.equals(text(MONTH_CAPTION)));
+            } catch (TimeoutException e) {
+                return;
+            }
+        }
     }
 
     private static By suggestion(String airportCode) {
