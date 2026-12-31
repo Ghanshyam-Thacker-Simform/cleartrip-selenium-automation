@@ -34,7 +34,7 @@ Runs on push to `main`, pull requests, weekdays 02:00 UTC and manually (browser/
 | Reports | Allure 3 + security dashboard | runs even if a gate failed; publishes from `main` |
 
 Gitleaks runs from a Docker image pinned by digest. Scanner results are also uploaded to
-**Security → Code scanning**. Dependabot updates Maven and GitHub Actions weekly.
+**Security → Code scanning**.
 
 ## Reports
 - **Allure** (`/allure/` on Pages, or the `allure-report.html` run artifact): steps with real values, severities
